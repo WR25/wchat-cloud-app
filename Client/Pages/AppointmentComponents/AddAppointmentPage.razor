@@ -1,0 +1,78 @@
+﻿@inject DialogService DialogService
+@inject IAppointmentService _AppointmentService
+@inject IAuthService _authService
+<RadzenTemplateForm TItem="Appointment" Data="@model" Submit=@OnSubmit>
+    <div class="row" style="margin-bottom: 16px">
+        <div class="col-md-3">
+            <RadzenLabel Text="Tâche" />
+        </div>
+        <div class="col">
+            <RadzenTextBox @bind-Value="@model.Text" Name="Text" />
+            <RadzenRequiredValidator Text="Le titre est obligatoire" Component="Text" />
+        </div>
+    </div>
+    <div class="row" style="margin-bottom: 16px">
+        <div class="col-md-3">
+            <RadzenLabel Text="Début" />
+        </div>
+        <div class="col">
+            <RadzenDatePicker @bind-Value="@model.Start" Name="Start" ShowTime="true" />
+            <RadzenRequiredValidator Text="Le début est obligatoire" Component="Start" />
+        </div>
+    </div>
+    <div class="row" style="margin-bottom: 16px">
+        <div class="col-md-3">
+            <RadzenLabel Text="Fin" />
+        </div>
+        <div class="col">
+            <RadzenDatePicker Name="End" @bind-Value="@model.End" ShowTime="true" />
+            <RadzenRequiredValidator Component="End" Text="La fin est obligatoire" />
+        </div>
+    </div>
+    <div class="row" style="margin-bottom: 16px">
+        <div class="col-md-3">
+            <RadzenLabel Text="Utilisateur" />
+        </div>
+        <div class="col">
+            <RadzenDropDown @bind-Value="@model.UserId" TextProperty="FirstName" ValueProperty="Id" InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "utilisateur" }})"
+                            Data="@Team.Users" Size="ButtonSize.Small" />
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-3"></div>
+        <div class="col">
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Enregistrer" />
+        </div>
+    </div>
+</RadzenTemplateForm>
+@code {
+    [Parameter]
+    public DateTime Start { get; set; }
+
+    [Parameter]
+    public DateTime End { get; set; }
+
+    Appointment model = new Appointment();
+
+    [Parameter]
+    public Team Team { get; set; } = new Team();
+
+    protected override void OnParametersSet()
+    {
+        model.Start = Start;
+        model.End = End;
+    }
+
+    async Task OnSubmit(Appointment model)
+    {
+        model.For = Team.Id;
+        Console.WriteLine(Team.Id);
+        await _AppointmentService.AddAppointment(model);
+        DialogService.Close(model);
+    }
+
+    void onchange(User user)
+    {
+        model.UserId = user.Id;
+    }
+}

@@ -1,0 +1,32 @@
+﻿@using System.Dynamic
+@page "/dynamic-properties"
+
+<input @bind="propertyName" placeholder="Property Name" />
+<input @bind="propertyValue" placeholder="Property Value" />
+<button @onclick="() => AddProperty(propertyName, propertyValue)">Add Property</button>
+
+@* Displaying the dynamic properties *@
+@foreach (var property in (IDictionary<string, object>)dynamicObject)
+{
+    <p>@property.Key: @property.Value</p>
+}
+
+@code {
+    private ExpandoObject dynamicObject = new ExpandoObject();
+    string propertyName;
+    object propertyValue;
+    private void AddProperty(string propertyName, object value)
+    {
+        var dictionary = (IDictionary<string, object>)dynamicObject;
+        dictionary[propertyName] = value;
+    }
+
+    private void RemoveProperty(string propertyName)
+    {
+        var dictionary = (IDictionary<string, object>)dynamicObject;
+        dictionary.Remove(propertyName);
+    }
+}
+
+
+

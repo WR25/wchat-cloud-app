@@ -1,0 +1,208 @@
+﻿@page "/ChatBot"
+
+@inject ICHatBotService _chatBotService
+
+
+<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="10px" class="mt-2 mb-4">
+    <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="add_circle_outline" Text="Ajouter une nouvelle réponse automatique " Click="@InsertRow" Style="background-color:mediumseagreen;" Disabled="@(editMode == DataGridEditMode.Single && ordersToInsert.Count()> 0)" />
+
+   @*  <div style="white-space:nowrap; margin-left: 20px ">Edit Mode:</div>
+    <RadzenSelectBar @bind-Value="@editMode" TextProperty="Text" ValueProperty="Value" style="margin-right: 16px"
+                     Data="@(Enum.GetValues(typeof(DataGridEditMode)).Cast<DataGridEditMode>().Select(t => new { Text = $"{t}", Value = t }))" Size="ButtonSize.Small"
+                     Disabled="@(editMode == DataGridEditMode.Multiple && ordersToInsert.Count() > 1)" /> *@
+</RadzenStack>
+<RadzenDataGrid @ref="ordersGrid" AllowAlternatingRows="false" AllowFiltering="true" AllowPaging="true" PageSize="5" AllowSorting="true" EditMode="DataGridEditMode.Single"
+                Data="@orders" TItem="AutoAnswer" RowUpdate="@OnUpdateRow" RowCreate="@OnCreateRow" Sort="@Reset" Page="@Reset" Filter="@Reset" ColumnWidth="100px">
+    <Columns>
+        <RadzenDataGridColumn Property="Id" Title="ID" Width="120px" Frozen="true" />
+       
+        
+       
+       
+        <RadzenDataGridColumn Property="Key" Title="Message">
+            <EditTemplate Context="order">
+                <RadzenTextBox @bind-Value="order.Key" Style="width:120px; display: block" Name="ShipName" aria-label="Enter ship name" />
+               
+            </EditTemplate>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn Property="Code" Title="Langue°Code" Width="120px">
+            <EditTemplate Context="order">
+                <RadzenDropDown @bind-Value="order.Code" Data="@Codes"  Style="width:100%; display: block;"
+                                InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "Select customer" }})" />
+            </EditTemplate>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn Property="Value" Title="Réponse">
+            <EditTemplate Context="order">
+                <RadzenTextBox @bind-Value=@(order.Value) Style="width:120px; display: block" Name="Value" aria-label="Enter ship country" />
+                <RadzenRequiredValidator Text="Value" Component="Value" Popup="true" />
+            </EditTemplate>
+        </RadzenDataGridColumn>
+        
+        <RadzenDataGridColumn Context="order" Filterable="false" Sortable="false" TextAlign="TextAlign.Right" Frozen="true" FrozenPosition="FrozenColumnPosition.Right">
+            <Template Context="order">
+                <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@(args => EditRow(order))" @onclick:stopPropagation="true">
+                </RadzenButton>
+                <RadzenButton ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" class="my-1 ms-1" Click="@(args => DeleteRow(order))" @onclick:stopPropagation="true">
+                </RadzenButton>
+            </Template>
+            <EditTemplate Context="order">
+                <RadzenButton Icon="check" ButtonStyle="ButtonStyle.Success" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@((args) => SaveRow(order))" aria-label="Save">
+                </RadzenButton>
+                <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" class="my-1 ms-1" Click="@((args) => CancelEdit(order))" aria-label="Cancel">
+                </RadzenButton>
+                <RadzenButton ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" class="my-1 ms-1" Click="@(args => DeleteRow(order))" aria-label="Delete">
+                </RadzenButton>
+            </EditTemplate>
+        </RadzenDataGridColumn>
+    </Columns>
+</RadzenDataGrid>
+@code {
+    [Parameter]
+    public int IdTeam { get; set; }
+    [Parameter]
+    public string IdWhatsapp { get; set; }  
+    ChatBot chatBot = new ChatBot();
+    RadzenDataGrid<AutoAnswer> ordersGrid;
+    IEnumerable<AutoAnswer> orders;
+
+    List<string> Codes = new List<string>
+        {
+             "ar", "en_US", "fr"
+        };
+    DataGridEditMode editMode = DataGridEditMode.Single;
+
+    List<AutoAnswer> ordersToInsert = new List<AutoAnswer>();
+    List<AutoAnswer> ordersToUpdate = new List<AutoAnswer>();
+
+    void Reset()
+    {
+        ordersToInsert.Clear();
+        ordersToUpdate.Clear();
+    }
+
+    void Reset(AutoAnswer order)
+    {
+        ordersToInsert.Remove(order);
+        ordersToUpdate.Remove(order);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        chatBot = await _chatBotService.GetChatBotAsync(IdTeam);
+        if(chatBot!=null)
+        {
+            orders = chatBot.AutoAnswers;
+        }
+        else
+        {
+            var chat = new ChatBot { idTeam = 1, IdWhatsapp = "106520225772012",AutoAnswers=new List<AutoAnswer>() };
+
+            chatBot=await _chatBotService.AddChatBotAsync(chat);
+            orders = new List<AutoAnswer>();
+        }
+        //customers = dbContext.Customers;
+        // employees = dbContext.Employees;
+
+        //orders = dbContext.Orders.Include("Customer").Include("Employee");
+    }
+    protected async override Task OnParametersSetAsync()
+    {
+        chatBot = await _chatBotService.GetChatBotAsync(IdTeam);
+        if (chatBot != null)
+        {
+            orders = chatBot.AutoAnswers;
+        }
+        else
+        {
+            var chat = new ChatBot { idTeam = 1, IdWhatsapp = "106520225772012", AutoAnswers = new List<AutoAnswer>() };
+
+            chatBot = await _chatBotService.AddChatBotAsync(chat);
+            orders = new List<AutoAnswer>();
+        }
+    }
+
+
+    async Task EditRow(AutoAnswer order)
+    {
+        if (editMode == DataGridEditMode.Single && ordersToInsert.Count() > 0)
+        {
+            Reset();
+        }
+
+        ordersToUpdate.Add(order);
+        await ordersGrid.EditRow(order);
+    }
+
+    async Task OnUpdateRow(AutoAnswer order)
+    {
+        Reset(order);
+
+      await _chatBotService.UpdateChatBotAsync(chatBot);
+        // dbContext.SaveChanges();
+    }
+
+    async Task SaveRow(AutoAnswer order)
+    {
+        await ordersGrid.UpdateRow(order);
+    }
+
+    void CancelEdit(AutoAnswer order)
+    {
+        Reset(order);
+
+        ordersGrid.CancelEditRow(order);
+
+        // var orderEntry = dbContext.Entry(order);
+        // if (orderEntry.State == EntityState.Modified)
+        // {
+        //     orderEntry.CurrentValues.SetValues(orderEntry.OriginalValues);
+        //     orderEntry.State = EntityState.Unchanged;
+        // }
+    }
+
+    async Task DeleteRow(AutoAnswer order)
+    {
+        Reset(order);
+        chatBot.AutoAnswers.Remove(order);
+        await _chatBotService.UpdateChatBotAsync(chatBot);
+        // if (orders.Contains(order))
+        // {
+        //     dbContext.Remove<Order>(order);
+
+        //     dbContext.SaveChanges();
+
+        //     await ordersGrid.Reload();
+        // }
+        // else
+        // {
+        //     ordersGrid.CancelEditRow(order);
+        //     await ordersGrid.Reload();
+        // }
+    }
+
+    async Task InsertRow()
+    {
+        if (editMode == DataGridEditMode.Single)
+        {
+            Reset();
+        }
+        
+
+         var order = new AutoAnswer();
+         ordersToInsert.Add(order);
+         await ordersGrid.InsertRow(order);
+    }
+
+    async Task  OnCreateRow(AutoAnswer order)
+    {
+        chatBot.AutoAnswers.Add(order);
+        await _chatBotService.UpdateChatBotAsync(chatBot);
+        // dbContext.Add(order);
+
+        // dbContext.SaveChanges();
+
+        // ordersToInsert.Remove(order);
+    }
+}
+

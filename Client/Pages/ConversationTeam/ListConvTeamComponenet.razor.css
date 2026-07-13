@@ -1,0 +1,151 @@
+﻿.contact {
+	position: relative;
+	margin-bottom: 1px;
+	padding-left: 1rem;
+	height: 4.5rem;
+	display: flex;
+	flex-direction: column;
+	color:black;
+	justify-content: center;
+	box-shadow: 0 0.07rem 0 0.07rem #2F4F4F;
+}
+
+	.contact .pic {
+		position: absolute;
+		left: 0;
+	}
+
+	.contact .name {
+		font-weight: 500;
+		color:black;
+		margin-bottom: 0.125rem;
+	}
+
+	.contact .message,
+	.contact .seen {
+		font-size: 0.9rem;
+		color: #999;
+	}
+
+	.contact .badge {
+		box-sizing: border-box;
+		position: absolute;
+		width: 1.5rem;
+		height: 1.5rem;
+		text-align: center;
+		font-size: 0.9rem;
+		padding-top: 0.125rem;
+		border-radius: 1rem;
+		top: 0;
+		left: 2.5rem;
+		background: #333;
+		color: white;
+	}
+
+.contacts {
+	width: 24rem;
+	height: 90vh; /* Set a fixed height for the container */
+	overflow-y: auto; /* Enable vertical scrolling */
+	box-sizing:0.1rem;
+	
+	box-sizing: border-box;
+	border-radius: 0rem 0rem 1rem 1rem;
+	cursor: pointer;
+	background: white;
+	color:black;
+	box-shadow:  8rem white, 2rem 2rem 4rem -3rem white; /* Updated shadow */
+	transition: transform 500ms;
+}
+
+	.contacts h2 {
+		margin-left: 1.5rem;
+	}
+.barbutton {
+	width: 24rem;
+	height: 4rem;
+	flex-basis: 3.5rem;
+	flex-shrink: 0;
+	border-radius: 1rem 1rem 0rem 0rem;
+	background-color: #2F4F4F;
+	box-sizing: border-box;
+	padding: 1.5rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}.barbutton h5 {
+	color: white;
+	font-weight: 500;
+}
+	.barbutton i {
+		color: white;
+		font-size: 1.5rem;
+		
+		cursor: pointer;
+		transition: color 200ms;
+	}
+
+
+
+		.contacts .fa-bars:hover {
+			color: #666;
+		}
+
+	.contacts .contact:last-child {
+		margin: 0;
+	}
+/* Input Styling Outside of .chat Class */
+.input {
+	box-sizing: border-box;
+	flex-basis: 4rem;
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	color:black;
+	padding: 0 0.5rem 0 1.5rem;
+}
+
+	.input i {
+		font-size: 1.5rem;
+		margin-right: 1rem;
+		color: #666;
+		cursor: pointer;
+		transition: color 200ms;
+	}
+
+		.input i:hover {
+			color: #333;
+		}
+
+	.input input {
+		border: none;
+		background-image: none;
+		background-color: white;
+		padding: 0.5rem 1rem;
+		margin-right: 1rem;
+		border-radius: 1.125rem;
+		flex-grow: 2;
+		box-shadow: 0 0 1rem rgba(0, 0, 0, 0.1), 0rem 1rem 1rem -1rem rgba(0, 0, 0, 0.2);
+		font-family: 'Red Hat Display', sans-serif;
+		font-weight: 400;
+		letter-spacing: 0.025em;
+	}
+
+		.input input::placeholder {
+			color: #999;
+		}
+
+
+.chat {
+	top: 0;
+	right: 0;
+	height: 90vh;
+	width: auto;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	z-index: 2;
+	box-sizing: border-box;
+	border-radius: 1rem;
+	background: white;
+	box-shadow: 0 0 8rem 0 rgba(0, 0, 0, 0.1), 0rem 2rem 4rem -3rem rgba(0, 0, 0, 0.5);
+}

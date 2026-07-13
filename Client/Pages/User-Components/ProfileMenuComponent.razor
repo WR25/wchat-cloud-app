@@ -1,0 +1,35 @@
+﻿@inject IAuthService _auth
+@attribute [Authorize]
+
+<AuthorizeView Roles="isAdmin">
+ <Authorized>
+<RadzenBadge BadgeStyle="BadgeStyle.Danger" Text="Espace d'Administration" />
+ </Authorized>
+ <NotAuthorized>
+        <RadzenBadge BadgeStyle="BadgeStyle.Primary" Text="Espace Utilisateur" />
+ </NotAuthorized>
+</AuthorizeView>
+<RadzenProfileMenu Style="background-color:transparent">
+
+        <Template>
+            <RadzenGravatar Email="@email">
+            </RadzenGravatar>
+        </Template>
+    <ChildContent>
+
+
+        <RadzenProfileMenuItem Text="Accueil" Path="" Icon="home"></RadzenProfileMenuItem>
+        <RadzenProfileMenuItem Text="Profile" Path="yourprofile" Icon="person"></RadzenProfileMenuItem>
+
+        <RadzenProfileMenuItem Text="Déconnecter" Path="logout" @onclick="@(() => _auth.LogOut())" Icon="exit_to_app"></RadzenProfileMenuItem>
+     </ChildContent>
+    </RadzenProfileMenu>
+
+
+@code{
+    string email ;
+    protected async override Task OnInitializedAsync()
+    {
+        email = await _auth.GetEmail();
+    }
+}

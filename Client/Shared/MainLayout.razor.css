@@ -1,0 +1,116 @@
+.page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+.classsidbar {
+    width: auto;
+    height: 100vh;
+    background-color: #2F4F4F;
+}
+main {
+    flex: 1;
+}
+.fixedbutton {
+    position: fixed;
+    bottom: 50%;
+    right: 10px;
+}
+
+.buttongg {
+    display: inline-block;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 50px; /* Makes the button rounded */
+    background-color: #008CBA; /* Change to your preferred color */
+    color: white;
+    text-align: center;
+    text-decoration: none;
+    font-size: 16px;
+    position: relative;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.19), 0 6px 6px rgba(0,0,0,0.23);
+    transition: all 0.5s;
+}
+
+    .buttongg:hover {
+        box-shadow: 0 5px 15px rgba(0,0,0,0.19), 0 3px 3px rgba(0,0,0,0.23);
+    }
+.sidebar {
+    background-image: linear-gradient(180deg, black 20%, #976EBF 100%);
+}
+.sidebar1 {
+    background-image: linear-gradient(180deg, black 20%, #976EBF 100%);
+}
+.top-row {
+    background-color: black;
+    border-bottom: 1px solid #d6d5d5;
+    justify-content: space-between; /* Added property */
+    height: 3.5rem;
+    display: flex;
+    align-items: center;
+    
+}
+
+    .top-row ::deep a, .top-row ::deep .btn-link {
+        white-space: nowrap;
+        margin-left: 1.5rem;
+        text-decoration: none;
+    }
+
+    .top-row ::deep a:hover, .top-row ::deep .btn-link:hover {
+        text-decoration: underline;
+    }
+
+    .top-row ::deep a:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+@media (max-width: 640.98px) {
+    .top-row:not(.auth) {
+        display: none;
+    }
+
+    .top-row.auth {
+        justify-content: space-between;
+    }
+
+    .top-row ::deep a, .top-row ::deep .btn-link {
+        margin-left: 0;
+    }
+}
+
+@media (min-width: 641px) {
+    .page {
+        flex-direction: row;
+    }
+
+    .sidebar {
+        width: 250px;
+        height: 100vh;
+        position: sticky;
+        top: 0;
+    }
+    .sidebar1 {
+        width: 50px;
+        height: 100vh;
+        position: sticky;
+        top: 0;
+    }
+    .top-row {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+
+    .top-row.auth ::deep a:first-child {
+        flex: 1;
+        text-align: right;
+        width: 0;
+    }
+
+    .top-row, article {
+        padding-left: 2rem !important;
+        padding-right: 1.5rem !important;
+    }
+}

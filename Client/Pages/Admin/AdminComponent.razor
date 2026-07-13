@@ -1,0 +1,24 @@
+﻿
+@page "/Admin"
+@inject NavigationManager _nav
+@inject IAuthService authService
+@attribute [Authorize]
+
+<ChartPieTeamUsers></ChartPieTeamUsers>
+
+<div class="container">
+    <AuthorizeView Roles="isAdmin">
+       
+        <NotAuthorized>
+            @{
+                logout();
+            }
+        </NotAuthorized>
+    </AuthorizeView>
+
+</div>
+@code{
+    async Task logout(){
+        _nav.NavigateTo("/");
+    }
+}

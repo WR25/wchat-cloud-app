@@ -1,0 +1,273 @@
+﻿@page "/AddTeam"
+@page "/UpdateTeam/{Id:int}"
+@inject ITeamService _service
+@inject IUserService _userservice
+@inject NavigationManager _nav
+@inject DialogService _dialogService
+
+<PageTitle>Nouveau Groupe</PageTitle>
+@if (!relouding)
+{
+    <RadzenStack Gap="1rem">
+        <form @onsubmit="Onsubmite">
+
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    <label for="username">Nom</label>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="8">
+                    <RadzenTextBox @bind-Value=@team.Name class="rz-border-radius-6" Style="background-color:white" />
+                </RadzenColumn>
+            </RadzenRow>
+            <br />
+
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    <label for="username">WhatsApp°ID</label>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="8">
+                    <RadzenTextBox @bind-Value=@team.IDwhatsapp class="rz-border-radius-6" Style="background-color:white" />
+                </RadzenColumn>
+            </RadzenRow>
+            <br />
+
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    <label for="username">Numéro de téléphone</label>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="8">
+                    <RadzenTextBox @bind-Value=@team.PhoneNumber class="rz-border-radius-6" Style="background-color:white" />
+                </RadzenColumn>
+            </RadzenRow>
+            <br />
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    <label for="username">Description</label>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="8">
+                    <RadzenTextArea @bind-Value=@team.Description class="rz-border-radius-6" Rows="2" Cols="22" Style="background-color:white" />
+                </RadzenColumn>
+            </RadzenRow>
+            <br />
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    <label for="username"> Dossier Drive°ID </label>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="8">
+                    <RadzenTextBox @bind-Value=@team.IdFolderDrive class="rz-border-radius-6" Style="background-color:white" />
+                </RadzenColumn>
+            </RadzenRow>
+           @*  <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    <label for="username"> Dossier Drive°ID </label>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="8">
+                    <RadzenDropDown @bind-Value="UserManager" TextProperty="Email"  ValueProperty="Id" SelectedItem="@team.ProjectManager.Email" InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "utilisateur" }})"
+                                    Data="@employees" Size="ButtonSize.Small" />
+                </RadzenColumn>
+            </RadzenRow> *@
+
+            <div style="margin-top:25px;">
+
+                <div style="display: flex; justify-content: center;">
+                    <RadzenBadge BadgeStyle="BadgeStyle.Light" Text=" Séléctionner les membres du groupe" class="me-1" Style="background-color:cadetblue;color:white;margin-bottom:8px;font-size:1.2em;padding:0.5em 1em;" />
+                </div>
+                
+            <RadzenDataGrid @ref="grid" AllowRowSelectOnRowClick="@allowRowSelectOnRowClick" AllowFiltering="false" FilterPopupRenderMode="PopupRenderMode.OnDemand" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" AllowPaging="true" PageSize="4"
+                            AllowSorting="true" Data="@employees" TItem="User" ColumnWidth="200px"
+                                SelectionMode="DataGridSelectionMode.Multiple" @bind-Value=@selectedEmployees class="m-4" GridLines="Radzen.DataGridGridLines.Vertical">
+                <Columns>
+                    <RadzenDataGridColumn  TItem="User" Width="60px" Sortable="false" Filterable="false">
+                            <HeaderTemplate>
+                                <RadzenCheckBox TabIndex="-1" TriState="false" TValue="bool?" InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "Select all items" }})"
+                                                Value="@(selectedEmployees == null || selectedEmployees?.Any() != true ? false : !employees.All(i => selectedEmployees.Where(x=>x==i).Any()) ? null : employees.Any(i => selectedEmployees.Where(x=>x==i).Any()))"
+                                                Change="@(args => selectedEmployees = args == true ? employees.ToList() : null)" />
+                            </HeaderTemplate>
+                             <Template Context="data">
+                                <RadzenCheckBox TabIndex="-1" TriState="false" Value="@(selectedEmployees != null && selectedEmployees.Where(x=>x.Id==data.Id).Any())" InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "Select item" }})"
+                                                TValue="bool" Change=@(args => { if(!allowRowSelectOnRowClick) { grid.SelectRow(data); }}) />
+                            </Template> 
+                    </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="User" Property="Photo" Title="Photo" Sortable="false" Filterable="false" Width="70px">
+                        <Template Context="data">
+                            <RadzenGravatar Email="@data.Email"></RadzenGravatar>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="User" Property="FirstName" Title="Prénom" Width="100px" />
+                        <RadzenDataGridColumn TItem="User" Property="LastName" Title="Nom" Width="100px" />
+                    
+                </Columns>
+            </RadzenDataGrid>
+         
+        </div>
+
+
+
+
+            @if (!relouding)
+            {
+                <RadzenRow AlignItems="AlignItems.Center">
+                    <RadzenColumn Style="margin-left:40%;">
+                        <RadzenButton Variant="Variant.Outlined" Shade="Shade.Darker" Click="Onsubmite" Text="Valider" ButtonStyle="ButtonStyle.Secondary"
+                                      Style="@buttonStyle"
+                                      @onmouseenter="OnMouseEnter"
+                                      @onmouseleave="OnMouseLeave">
+                        </RadzenButton>
+                    </RadzenColumn>
+                </RadzenRow>
+            }
+            else
+            {
+                <div class="spinner-border text-success" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            }
+           
+        </form>
+    </RadzenStack>
+}
+
+
+
+
+@code {
+    [Parameter]
+    public int? Id { get; set; } = null;
+
+    int UserManager = 0;
+    string text;
+    string Title;
+
+    string finaleTitle;
+    bool relouding = true;
+
+    Team team = new Team();
+    TeamDTO teamdto = new TeamDTO();
+
+    protected override async Task OnParametersSetAsync()
+    {
+
+        if (Id != 0 && Id != null)
+        {
+
+            text = "Update";
+            var result = await _service.GetTeamByIdAsync((int)Id);
+
+
+            if (result != null)
+            {
+                team = result;
+                foreach (User c in team.Users)
+                {
+                    selectedEmployees.Add(c);
+                    grid.Data=selectedEmployees.ToList();
+                }
+                UserManager= team.ProjectManager.Id;
+            }
+
+
+
+            Title = "Update Team " + team.Name.ToUpper();
+
+        }
+        else
+        {
+
+            text = "Add";
+            Title = "Add User";
+
+        }
+        relouding = false;
+    }
+    async Task Onsubmite()
+    {
+        relouding = true;
+        if (Id == null || Id == 0)
+        {
+            team.Users = selectedEmployees.ToList();
+            teamdto.Name = team.Name;
+            teamdto.IDwhatsapp = team.IDwhatsapp;
+            teamdto.ProjectManagerID = UserManager;
+            teamdto.UserID = team.Users.Select(x => x.Id).ToList();
+            teamdto.IdFolderDrive = team.IdFolderDrive;
+            teamdto.PhoneNumber = team.PhoneNumber;
+            teamdto.Description = team.Description;
+            await _service.AddTeam(teamdto);
+
+
+        }
+
+
+        else
+        {
+            team.Users = selectedEmployees.ToList();
+            team.ProjectManager=new User { Id=UserManager};
+            
+            await _service.UpdateTeam(team);
+
+        }
+        var comp = new ManageTeams();
+
+        _dialogService.Close();
+    }
+    public class MyObject
+    {
+        public string Role { get; set; }
+        public string Name { get; set; }
+    }
+
+
+    IEnumerable<MyObject> data = new MyObject[] {
+        new MyObject(){ Role = "isEmploy" , Name = "Employ"}, new MyObject() { Role = "isAdmin" , Name = "Admin"} };
+
+
+    async Task remove()
+    {
+        await _service.DeleteTeamAsync(team.Id);
+        _nav.NavigateTo("/Admin", true);
+    }
+    bool allowRowSelectOnRowClick = true;
+    IEnumerable<User> employees;
+    IList<User> selectedEmployees = new List<User>();
+
+    RadzenDataGrid<User> grid;
+    
+    protected override async Task OnInitializedAsync()
+    {
+        
+        await base.OnInitializedAsync();
+        await _userservice.GetUsers();
+        employees = _userservice.Users;
+
+        // Populate selectedEmployees here
+
+        relouding = false;
+    }
+
+    string buttonStyle = "margin-bottom: 16px; background-color:transparent;color:#2F4F4F;border-color:#2F4F4F;width:120px";
+
+    void OnMouseEnter()
+    {
+        buttonStyle = "margin-bottom: 16px; background-color:#2F4F4F;color:white;width:120px";
+    }
+
+    void OnMouseLeave()
+    {
+        buttonStyle = "margin-bottom: 16px; background-color:transparent;color:#2F4F4F;border-color:#2F4F4F;width:120px";
+    }
+
+    void OnRowSelect(User user)
+    {
+        selectedEmployees.Add(user);
+        StateHasChanged(); // Trigger a UI update if necessary
+    }
+
+    void OnRowDeselect(User user)
+    {
+        selectedEmployees.Remove(user);
+        StateHasChanged(); // Trigger a UI update if necessary
+    }
+
+
+    
+}

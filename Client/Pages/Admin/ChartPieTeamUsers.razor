@@ -1,0 +1,137 @@
+﻿@page "/testchart"
+@inject ITeamService _TeamService
+@inject IStockageService _StockageService
+@if (!isloading)
+{
+    <div style="border-bottom: 1px solid #e6e6e6;padding-bottom:30px;">
+    <RadzenRow>
+        <RadzenColumn Size="12" SizeMD="6" SizeLG="3">
+            <RadzenCard Style="position: relative;width:280px">
+                <RadzenText TextStyle="TextStyle.H6">Message envoyés</RadzenText>
+                <RadzenText TextStyle="TextStyle.H2" Class="rz-color-success" Style="position: absolute; right: 1.5rem; top: 1rem;">@totalcountsend</RadzenText>
+                <RadzenChart Style="width: 100%; height: 220px; margin-bottom: -30px;">
+                    <RadzenColumnSeries Data=@dataMessage ValueProperty="Count" CategoryProperty="Team" Title="Total" Fill="var(--rz-success)" />
+                    <RadzenValueAxis Visible="false" />
+                    <RadzenCategoryAxis Visible="false" />
+                    <RadzenColumnOptions Margin="10" />
+                    <RadzenLegend Visible="false" />
+                </RadzenChart>
+            </RadzenCard>
+        </RadzenColumn>
+        <RadzenColumn Size="12" SizeMD="6" SizeLG="3">
+            <RadzenCard Style="position: relative;width:280px">
+                <RadzenText TextStyle="TextStyle.H6">Messages reçus</RadzenText>
+                <RadzenText TextStyle="TextStyle.H2" Class="rz-color-series-1" Style="position: absolute; right: 1.5rem; top: 1rem;">@totalcountreceived</RadzenText>
+                <RadzenChart Style="width: 100%; height: 220px; margin-bottom: -30px;">
+                    <RadzenColumnSeries Data=@data2 ValueProperty="Count" CategoryProperty="Team" Title="Total" Fill="var(--rz-series-1)" />
+                    <RadzenValueAxis Visible="false" />
+                    <RadzenCategoryAxis Visible="false" />
+                    <RadzenColumnOptions Margin="10" />
+                    <RadzenLegend Visible="false" />
+                </RadzenChart>
+            </RadzenCard>
+        </RadzenColumn>
+        <RadzenColumn Size="12" SizeMD="6" SizeLG="3" >
+            <RadzenCard Style="position: relative;width:280px">
+                <RadzenText TextStyle="TextStyle.H6">Utilisateurs</RadzenText>
+                <RadzenChart SeriesClick=@OnSeriesClick Style=" height: 195px">
+                    <RadzenPieSeries Data="@data" Title="Total utilisateurs" CategoryProperty="Team" ValueProperty="Users">
+                        <RadzenSeriesDataLabels Visible="false" />
+                    </RadzenPieSeries>
+                </RadzenChart>
+            </RadzenCard>
+        </RadzenColumn>
+        <RadzenColumn Size="12" SizeMD="6" SizeLG="3">
+            <RadzenCard Style="position: relative;width:300px">
+                <RadzenText TextStyle="TextStyle.H6">Stockage</RadzenText>
+                <RadzenRadialGauge Style="width: 100%; height: 160px;font-size:0.5rem">
+                    <RadzenRadialGaugeScale StartAngle="-150" EndAngle="150" Step="20" Min="0" Max="@totalvalue" TickPosition=GaugeTickPosition.None>
+                        <RadzenRadialGaugeScalePointer Value=@value Length="0.6" ShowValue=false>
+                            <Template Context="pointer">
+                                <h4>
+                                    @pointer.Value <sup>km/h</sup>
+                                </h4>
+                            </Template>
+                        </RadzenRadialGaugeScalePointer>
+                        <RadzenRadialGaugeScaleRange From="0" To="@(totalvalue/3)" Fill="green" />
+                        <RadzenRadialGaugeScaleRange From="@(totalvalue/3)" To="@(totalvalue-20)" Fill="orange" />
+                        <RadzenRadialGaugeScaleRange From="@(totalvalue-20)" To="@totalvalue" Fill="red" />
+                    </RadzenRadialGaugeScale>
+                </RadzenRadialGauge>
+                <RadzenText Style="font-size:0.7rem" >Espace Total :@totalvalue Gb</RadzenText>
+                <RadzenText Style="font-size:0.7rem" >Espace Utilisé :@value.ToString("N2") Gb , Espace libre :@((totalvalue-value).ToString("N2"))</RadzenText>
+            </RadzenCard>
+        </RadzenColumn>
+    </RadzenRow>
+    </div>
+}else
+{
+    <div class="d-flex justify-content-center align-items-center" style="height: 100vh">
+        <div class="spinner-border text-primary" role="status">
+            <span class="sr-only">Loading...</span>
+        </div>
+    </div>
+}
+
+
+
+@code {
+    IEnumerable<ColorScheme> colorSchemes = Enum.GetValues(typeof(ColorScheme)).Cast<ColorScheme>();
+
+    bool isloading = true;
+    List<DataItem> data = new List<DataItem>();
+    List<dataItemMessage> dataMessage = new List<dataItemMessage>();
+    List<dataItemMessage> data2 = new List<dataItemMessage>();
+    int totalcountsend=0;
+    int totalcountreceived=0;
+    void OnSeriesClick(SeriesClickEventArgs args)
+    {
+
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        await _TeamService.GetTeamsAsync();
+        try
+        {
+            var stockage = await _StockageService.GetStockageAsync();
+            value = stockage.TotalSpace - stockage.AvailableSpace;
+            totalvalue = stockage.TotalSpace;
+        }catch(Exception e)
+        {
+            Console.WriteLine(e.Message);
+        }
+    foreach (var team in _TeamService.Teams)
+        {
+            int count = 0;
+            int count2 = 0;
+            foreach (var c in team.Conversations)
+            {
+                count=count+ c.Messages.Where(x=>x.From==team.IDwhatsapp).Count();
+                count2=count2+ c.Messages.Where(x=>x.From!=team.IDwhatsapp).Count();
+            }
+            totalcountsend+=count;
+            totalcountreceived+=count2;
+            dataMessage.Add(new dataItemMessage() { Team = team.Name, Count = count });
+            data2.Add(new dataItemMessage() { Team = team.Name, Count = count2 });
+            data.Add(new DataItem() { Team = team.Name, Users = team.Users.Count() });
+        }
+        isloading = false;
+
+    }
+
+    class DataItem
+    {
+        public string Team { get; set; }
+        public double Users { get; set; }
+    }
+    class dataItemMessage
+    {
+        public string Team { get; set; }
+        public int Count { get; set; }
+    }
+
+
+    double value = 0;
+    double totalvalue = 0;
+
+}

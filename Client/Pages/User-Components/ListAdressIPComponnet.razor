@@ -1,0 +1,137 @@
+﻿@inject IProfileService _profileService
+@if (isloding)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-6">
+                <RadzenDataGrid ColumnWidth="100px" AllowFiltering="true" AllowPaging="true" PageSize="5" AllowSorting="true" Data="@adressIPUsers" @bind-Value="@adressIPUserSelected">
+                    <Columns>
+                        <RadzenDataGridColumn Property="ip" Title="Adress IP" />
+                        <RadzenDataGridColumn Property="NameDevice" Title="Name Device"  />
+                        <RadzenDataGridColumn Property="LastTimeConnect" Title="Last Time Connect" />
+                        
+                    </Columns>
+                </RadzenDataGrid>
+            </div>
+            <div class="col-md-6">
+                <RadzenCard Style="margin-bottom:20px">
+                  Details
+                </RadzenCard>
+                <RadzenCard>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Adress IP"  />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenLabel Text="@adressIPUserSelected.FirstOrDefault()?.ip" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Name Os"  />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenLabel Text="@adressIPUserSelected.FirstOrDefault()?.NameOS" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Browser" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenLabel Text="@adressIPUserSelected?.FirstOrDefault()?.NameBrowser" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Name Device" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenLabel Text="@adressIPUserSelected?.FirstOrDefault()?.NameDevice" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Last Time Connect" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenLabel Text="@adressIPUserSelected?.FirstOrDefault()?.LastTimeConnect.ToShortTimeString()" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="First Time Connect" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenLabel Text="@adressIPUserSelected?.FirstOrDefault()?.DateLogin.ToShortTimeString()" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Country"  />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenLabel Text="@adressIPUserSelected?.FirstOrDefault()?.NameCountry" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="City"  />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenLabel Text="@adressIPUserSelected?.FirstOrDefault()?.NameCity" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Region"  />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenLabel Text="@adressIPUserSelected?.FirstOrDefault()?.NameRegion" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenButton ButtonStyle="ButtonStyle.Warning" Click="@(async x=>await UpdateAdressIP())" >Supprimer adresseIP</RadzenButton>
+                </RadzenCard>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public User User { get; set; }= new User();
+
+    bool isloding = true;
+
+    public List<AdressIPUser> adressIPUsers { get; set; } = new List<AdressIPUser>();
+    public IList<AdressIPUser> adressIPUserSelected { get; set; } = new List<AdressIPUser>();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        adressIPUsers=User.AdressIPs;
+        adressIPUserSelected = new List<AdressIPUser>();
+        adressIPUserSelected=adressIPUsers.Take(1).ToList();
+        await base.OnInitializedAsync();
+        isloding = false;
+
+    }
+
+    async Task UpdateAdressIP()
+    {
+        try
+        {
+            
+            adressIPUsers.Remove(adressIPUserSelected?.FirstOrDefault());
+        }
+        catch
+        {
+            
+        }
+        await _profileService.UpdateProfile(User);
+   }
+}

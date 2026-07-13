@@ -1,0 +1,397 @@
+﻿@page "/Addcontact"
+@page "/Updatecontact/{Id:int}"
+@using WhatsappCloudApp.Shared
+@inject IContactService _contact
+@inject IPhoneService _phone
+@inject NavigationManager _nav
+@inject DialogService _dialog
+
+
+<PageTitle>Ajouter Nouveau Contact</PageTitle>
+    @if (louding)
+{
+    
+}
+else
+{
+    <form @onsubmit="Onsubmite">
+        
+
+
+        <RadzenFieldset>
+            <RadzenStack Gap="1rem">
+                <RadzenRow AlignItems="AlignItems.Center">
+                    <RadzenColumn Size="12" SizeMD="4">
+                        <RadzenLabel Text="Email" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="8">
+                        <RadzenTextBox class="rz-border-radius-6" @bind-value="@contact.Email" Style="background-color:white" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow AlignItems="AlignItems.Center">
+                    <RadzenColumn Size="12" SizeMD="4">
+                        <RadzenLabel Text="Prénom" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="8">
+                        <RadzenTextBox class="rz-border-radius-6" @bind-value="@contact.FirstName" Style="background-color:white" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow AlignItems="AlignItems.Center">
+                    <RadzenColumn Size="12" SizeMD="4">
+                        <RadzenLabel Text="Nom" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="8">
+                        <RadzenTextBox class="rz-border-radius-6" @bind-value="@contact.LastName" Style="background-color:white" />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow AlignItems="AlignItems.Center">
+                    <RadzenColumn Size="12" SizeMD="4">
+                        <RadzenLabel Text="Id du Projet" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="8">
+                        <RadzenTextBox class="rz-border-radius-6" @bind-value="@contact.IdProject" Style="background-color:white" />
+                    </RadzenColumn>
+                </RadzenRow>
+                
+            </RadzenStack>
+
+
+        
+
+
+            <RadzenRow AlignItems="AlignItems.Center">
+
+                <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="add_circle_outline" class="mt-2 mb-4" Text="Nouveau Numéro de téléphone" Click="@InsertRow" Disabled=@(phoneToInsert != null || phoneToUpdate != null) Style="background-color:#2F4F4F" />
+                <RadzenDataGrid @ref="PhonesGrid" AllowAlternatingRows="false" AllowFiltering="false" AllowPaging="true" PageSize="5" AllowSorting="true" EditMode="DataGridEditMode.Single"
+                                Data="@phones" TItem="Phone" RowUpdate="@OnUpdateRow" RowCreate="@OnCreateRow" Sort="@Reset" Page="@Reset" Filter="@Reset" ColumnWidth="200px">
+                    <Columns>
+                        @* <RadzenDataGridColumn TItem="Phone" Property="Id" Title="ID" Width="120px" Frozen="true" /> *@
+
+
+
+                        <RadzenDataGridColumn TItem="Phone" Property="Numberphone" Title="Numéro de téléphone">
+                            <EditTemplate Context="phone">
+                                <RadzenTextBox @bind-Value="phone.Numberphone" Style="width:200px; display: block" Name="Numberphone" />
+                                <RadzenRequiredValidator Text="Numéro de téléphone" Component="Numberphone" Popup="true" />
+                            </EditTemplate>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="Phone" Context="phone" Filterable="false" Sortable="false" TextAlign="TextAlign.Right" Frozen="true" Width="80px" FrozenPosition="FrozenColumnPosition.Right">
+                            <Template Context="phone">
+                                <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@(args => EditRow(phone))" @onclick:stopPropagation="true">
+                                </RadzenButton>
+                                <RadzenButton ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" class="my-1 ms-1" Click="@(args => DeleteRow(phone))" @onclick:stopPropagation="true">
+                                </RadzenButton>
+                            </Template>
+                            <EditTemplate Context="phone">
+                                <RadzenButton Icon="check" ButtonStyle="ButtonStyle.Success" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@((args) => SaveRow(phone))">
+                                </RadzenButton>
+                                <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" class="my-1 ms-1" Click="@((args) => CancelEdit(phone))">
+                                </RadzenButton>
+                                <RadzenButton ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" class="my-1 ms-1" Click="@(args => DeleteRow(phone))">
+                                </RadzenButton>
+                            </EditTemplate>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </RadzenRow>
+
+
+
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    
+                
+                @if (!relouding)
+                {
+
+                        <RadzenColumn Style="margin-left:45%;margin-top:5%">
+                            <RadzenButton Variant="Variant.Outlined" Shade="Shade.Darker" Click="Onsubmite" Text="Valider" ButtonStyle="ButtonStyle.Secondary"
+                                          Style="@buttonStyle"
+                                          @onmouseenter="OnMouseEnter"
+                                          @onmouseleave="OnMouseLeave">
+                            </RadzenButton>
+                        </RadzenColumn>
+
+                }
+                else
+                {
+                    <div class="spinner-border text-success" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    }
+                </RadzenColumn>
+               
+                @try
+                {
+                    @if (contact.Teams.Where(x => x.Id == Idteam).FirstOrDefault() == null && Idteam != 0 && contact != null)
+                    {
+                        <RadzenColumn>
+                            <RadzenColumn Style="margin-left:45%;margin-top:5%">
+                                <RadzenButton Variant="Variant.Outlined" Shade="Shade.Darker" Click="@(()=>contact.Teams.Add(new Team{Id=Idteam}))" Text="Ajouter au groupe" ButtonStyle="ButtonStyle.Secondary"
+                                              Style="@buttonStyle2"
+                                              @onmouseenter="OnMouseEnter2"
+                                              @onmouseleave="OnMouseLeave2">
+                                </RadzenButton>
+                            </RadzenColumn>
+                        </RadzenColumn>
+                    }
+                }catch(Exception e)
+                {
+                    
+                }
+
+                <RadzenColumn Size="12" SizeMD="4">
+                    
+                                </RadzenColumn>
+            </RadzenRow>
+        </RadzenFieldset>
+    </form>
+
+    
+}
+
+
+
+
+@code {
+    [Parameter]
+    public int? Id { get; set; } = null;
+    [Parameter]
+    public int Idteam { get; set; } = 0;
+
+    string text;
+    string Title;
+    bool louding = true;
+    string finaleTitle;
+    bool relouding = false;
+    Phone phone = new Phone { Numberphone = " ", Id = 0 };
+    Contact contact = new Contact();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        contact = new Contact();
+        if (Id != null)
+        {
+            if (Id == 0)
+            {
+
+                var list = new List<Phone> { phone };
+                phones = list;
+                text = "Add";
+                Title = "Add Contact";
+                louding = false;
+                return;
+            }
+            text = "Update";
+            var result = await _contact.GetContactByIdAsync((int)Id);
+
+
+            if (result != null)
+            {
+                contact = result;
+
+                phones = contact.Phones.ToList();
+            }
+
+            else
+                _nav.NavigateTo("/AddContact");
+
+            louding = false;
+
+            Title = "Update Contact " + contact.LastName.ToUpper() + " " + contact.FirstName;
+        }
+        else
+        {
+
+            var list = new List<Phone> {phone};
+            phones = list;
+            text = "Add";
+            Title = "Add Contact";
+            louding = false;
+        }
+
+    }
+    async Task Onsubmite()
+    {
+        relouding = true;
+        // var c = phones.ToList();
+        // if (c.Exists(phone))
+        //     c.Remove(phone);
+        //     await _phone.AddRangePhone(c);
+        if (Id == null || Id==0)
+        {
+
+
+            if(Idteam!=0)
+                {
+                contact.Teams.Add(new Team { Id = Idteam });
+            }
+            await _contact.AddContact(contact);
+            
+
+
+
+        }
+
+
+        else
+        {
+
+
+
+            contact=await _contact.UpdateContact(contact);
+            //await PhonesGrid.Reload();
+            
+        }
+        _dialog.Close();
+    }
+    public class MyObject
+    {
+        public string Role { get; set; }
+        public string Name { get; set; }
+    }
+
+
+
+
+
+    async Task remove()
+    {
+        await _contact.DeleteContact(contact.Id);
+        _nav.NavigateTo("/DataContact");
+    }
+
+    //datagridphone
+
+    RadzenDataGrid<Phone> PhonesGrid;
+    IEnumerable<Phone> phones;
+
+
+    Phone phoneToInsert;
+    Phone phoneToUpdate;
+
+    void Reset()
+    {
+        phoneToInsert = null;
+        phoneToUpdate = null;
+    }
+
+
+
+    async Task EditRow(Phone phone)
+    {
+        phoneToUpdate = phone;
+        await PhonesGrid.EditRow(phone);
+    }
+
+    void OnUpdateRow(Phone phone)
+    {
+        Reset();
+
+
+        if (contact.Phones.Any(x => x.Id == phone.Id))
+        {
+            contact.Phones.FirstOrDefault(x => x.Id == phone.Id).Numberphone = phone.Numberphone;
+            // _phone.UpdatePhone(phone);
+        }
+        else
+        {
+            contact.Phones.LastOrDefault().Numberphone = phone.Numberphone;
+        }
+
+    }
+
+    async Task SaveRow(Phone phone)
+    {
+        if (contact.Phones.Where(x => x.Id == phone.Id).Any())
+        {
+            await _phone.UpdatePhone(phone);
+        }
+        else
+        {
+            await _phone.addPhonesAsync(new Phone { Numberphone = phone.Numberphone });
+            phone.Id = _phone.Phones.Last().Id;
+            contact.Phones.Add(phone);
+        }
+        await PhonesGrid.UpdateRow(phone);
+    }
+
+    void CancelEdit(Phone phone)
+    {
+        Reset();
+
+        PhonesGrid.CancelEditRow(phone);
+
+
+    }
+
+    async Task DeleteRow(Phone phone)
+    {
+        Reset();
+        contact.Phones.Remove(phone);
+        if(phone.Id!=0){
+        
+            if (phones.Contains(phone))
+            {
+                await _phone.DeletePhoneAsync(phone);
+                var c = phones.ToList();
+                c.Remove(phone);
+                phones = c;
+                
+            }
+            else
+            {
+            
+                PhonesGrid.CancelEditRow(phone);
+                
+            }
+        }
+        await PhonesGrid.Reload();
+    }
+
+    async Task InsertRow()
+    {
+        phoneToInsert = new Phone();
+        
+        await PhonesGrid.InsertRow(phoneToInsert);
+        
+    }
+
+    void OnCreateRow(Phone phone)
+    {
+        
+        
+
+        phoneToInsert = null;
+    }
+
+
+    string buttonStyle2 = "margin-bottom: 16px; background-color:transparent;color:#2F4F4F;border-color:#2F4F4F;width:120px";
+
+    string buttonStyle = "margin-bottom: 16px; background-color:transparent;color:#2F4F4F;border-color:#2F4F4F;width:120px";
+    void OnMouseEnter()
+    {
+        buttonStyle = "margin-bottom: 16px; background-color:#2F4F4F;color:white;width:120px";
+
+    }
+
+    void OnMouseLeave()
+    {
+        buttonStyle = "margin-bottom: 16px; background-color:transparent;color:#2F4F4F;border-color:#2F4F4F;width:120px";
+
+    }
+    
+   void OnMouseEnter2()
+    {
+        buttonStyle2 = "margin-bottom: 16px; background-color:#2F4F4F;color:white;width:120px";
+
+    }
+
+    void OnMouseLeave2()
+    {
+        buttonStyle2 = "margin-bottom: 16px; background-color:transparent;color:#2F4F4F;border-color:#2F4F4F;width:120px";
+
+    }
+    
+
+}

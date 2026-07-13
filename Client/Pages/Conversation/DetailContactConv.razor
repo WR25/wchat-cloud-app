@@ -1,0 +1,94 @@
+﻿@inject IContactService _servic
+@inject DialogService DialogService
+@inject IAuthService _authService
+@inject IContactService _contactService
+
+
+@if (contact is not null)
+{
+    <div class="contact-info">
+        <h3>Id</h3>
+        <h5>@contact.Id</h5>
+        <h3>Prénom</h3>
+        <h5>@contact.FirstName</h5>
+        <h3>Nom</h3>
+        <h5>@contact.LastName</h5>
+        <h3>ID du project</h3>
+        <h5>@contact.IdProject</h5>
+ <h3>Numéros de téléphone</h3>
+ <div class="phones">
+            @foreach (var c in contact.Phones)
+            {
+                <h5>@c.Numberphone</h5>
+            }
+        </div>
+    </div>
+
+
+}
+@code {
+    [Parameter]
+    public int id { get; set; }
+
+    public WhatsappCloudApp.Shared.Contact contact { get; set; }
+    protected override async Task OnParametersSetAsync()
+    {
+        contact = await _servic.GetContactByIdAsync(id);
+    }
+    string ExcuseMessage;
+    async Task ShowBlock()
+    {
+        await DialogService.OpenAsync("BLock Number", ds =>
+    @<div class="input">
+
+
+        <RadzenFieldset Style="width:100%">
+            <RadzenStack>
+
+
+
+                <RadzenRow AlignItems="AlignItems.Center">
+                    <RadzenColumn Size="12" SizeMD="4">
+                        <RadzenLabel Text="Excuse Message" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="8">
+                        <RadzenTextBox Style="width: 100%;" @bind-Value=ExcuseMessage />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow AlignItems="AlignItems.Center">
+                    <RadzenColumn Size="12" SizeMD="8">
+
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="4">
+                        <RadzenButton Text="block" Click="BlockNumber"></RadzenButton>
+                    </RadzenColumn>
+                </RadzenRow>
+            </RadzenStack>
+        </RadzenFieldset>
+
+    </div>
+    , new DialogOptions()
+    {
+        CssClass = "chat"
+        ,
+        CloseDialogOnOverlayClick = true
+    });
+    }
+
+    public async Task BlockNumber()
+    {
+
+        var block = new BlockDTO
+            {
+                PhoneNumber = contact.Phones.FirstOrDefault().Numberphone,
+                UserId = int.Parse(await _authService.GetId()),
+                Excuse = ExcuseMessage
+            };
+    }
+
+    async Task UpdateContact()
+    {
+        await _contactService.UpdateContact(contact);
+    }
+
+}

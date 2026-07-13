@@ -1,0 +1,70 @@
+﻿
+@inject IConvTeamService ConvTeamService
+@inject DialogService DialogService
+<div class="barbutton">
+    <i class="fas fa-users " @onclick=@(()=>convteamselected=null)></i>
+    <h2 style="color:white;font-weight:bold;">Chat Groupe</h2>
+    <i class="fas fa-times" @onclick=@(()=>DialogService.CloseSide())></i>
+</div>
+
+    
+    
+    
+    @if (islouding)
+    {
+
+    }
+    else
+    {
+   
+        @if (convteamselected == null)
+        {
+        <div class="contacts" style="background-color:#F9FBFC;border-radius:1rem;">
+            @foreach (var item in convTeams)
+            {
+                <div class="contact" @onclick=@(()=>convteamselected=item)>
+
+
+                    <div class="name">
+                        @item.Name
+                    </div>
+                    <div class="message">
+                        @if (item?.Messages?.LastOrDefault()?.Body.Length > 30)
+                        {
+                            <text>@item?.Messages?.LastOrDefault()?.Body.Substring(0, 27)...</text>
+                        }
+                        else
+                        {
+                            
+
+                            @item?.Messages?.LastOrDefault()?.Body
+                        }
+                    </div>
+                </div>
+
+            }
+        </div>
+        }
+
+    
+    }
+
+    @if(convteamselected!=null)
+        {
+        <MessageConvTeamComponenet ConvTeam="convteamselected" />
+        }
+
+
+
+@code {
+    List<ConvTeam> convTeams = new List<ConvTeam>();
+    ConvTeam convteamselected;
+    bool islouding = true;
+    string name => convteamselected == null ?"Team Talk" : $"{convteamselected.Name}";
+    protected override async Task OnInitializedAsync()
+    {
+        convTeams = await ConvTeamService.GetTeamConvList();
+        islouding = false;
+    }
+    
+}

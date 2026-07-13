@@ -1,0 +1,315 @@
+﻿@using WhatsappCloudApp.Shared
+@inject IConversationService _service
+@inject IContactService _serviceContact
+@inject IJSRuntime njs
+@inject NavigationManager _nav
+@implements IAsyncDisposable
+
+
+
+
+@if (isloading)
+{
+    <RadzenStack AlignItems="AlignItems.Center" Class="rz-m-12" Gap="2rem">
+
+
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" Wrap="FlexWrap.Wrap">
+
+            <RadzenProgressBarCircular ProgressBarStyle="ProgressBarStyle.Dark" Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+
+        </RadzenStack>
+
+    </RadzenStack>
+
+}
+else
+{
+
+    <div class="contacts-bg">
+
+
+
+        
+
+        <div class="contacts-head">
+            <h2 style="color:#2F4F4F;font-weight:bold;margin-top:30px">Contacts</h2>
+        </div>
+
+
+
+        <div class="search" style="margin-top:15px;">
+
+            <div class="search-container">
+                <input type="text" class="search-input" placeholder="Rechercher..." @oninput="@(async e => { await searchcontact(e.Value.ToString()); })" />
+            </div>
+
+        </div>
+
+
+        <div>
+
+            @if (!boolsearch)
+            {
+                @foreach (var c in conversations)
+                {
+                    
+                     if (selected == c ) 
+                    {
+                        <div class=" selected" @onclick="@(() => openconversation(c))">
+
+                            @* <div class="pic rogers"></div> *@
+
+                            <div class="name">
+                                @c.Contact.FirstName @c.Contact.LastName
+                            </div>
+
+                            @if (c.Messages.FirstOrDefault().Type != "text")
+                            {
+
+                                <div class="message">
+                                    <i class="fas fa-file-alt"></i> @c.Messages?.FirstOrDefault()?.Caption
+                                </div>
+                            }
+
+                            else
+
+                            {
+
+                                <div class="message">
+                                    @if (!string.IsNullOrEmpty(c.Messages?.FirstOrDefault()?.Body))
+                                    {
+                                        @if (c.Messages.FirstOrDefault().Body.Length > 30)
+                                        {
+                                            <i class="far fa-comment"></i> <text>@c.Messages.FirstOrDefault().Body.Substring(0, 27)...</text>
+                                        }
+                                        else
+                                        {
+                                            <i class="far fa-comment"></i>
+
+                                            @c.Messages.FirstOrDefault().Body
+                                        }
+                                    }
+                                </div>
+                            }
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="contact" @onclick="@(() => openconversation(c))">
+
+                            @* <div class="pic rogers"></div> *@
+
+                            <div class="name">
+                                @c.Contact.FirstName @c.Contact.LastName
+                            </div>
+
+                            @if (c.Messages?.FirstOrDefault()?.Type != "text")
+                            {
+
+                                <div class="message">
+                                    <i class="fas fa-file-alt"></i> @c.Messages?.FirstOrDefault()?.Caption
+                                </div>
+                            }
+
+                            else
+
+                            {
+
+                                <div class="message">
+                                    @if (!string.IsNullOrEmpty(c.Messages?.FirstOrDefault()?.Body))
+                                    {
+                                        @if (c.Messages.FirstOrDefault().Body.Length > 30)
+                                        {
+                                            <i class="far fa-comment"></i> <text>@c.Messages.FirstOrDefault().Body.Substring(0, 27)...</text>
+                                        }
+                                        else
+                                        {
+                                            <i class="far fa-comment"></i>
+
+                                            @c.Messages.FirstOrDefault().Body
+                                        }
+                                    }
+                                </div>
+                            }
+
+                        </div>
+                    }
+                }
+            }
+            else
+            {
+                @foreach (var c in Contacts)
+                {
+                    @foreach (var t in c.Phones)
+                    {
+                        <div class="contact" @onclick=@(x=>OpenconversationwithContact(c,t.Numberphone))>
+                        <div class="pic rogers"></div>
+                        <div class="badge">
+                        </div>
+                        <div class="name">
+                            @c.FirstName @c.LastName
+                        </div>
+                        
+                            <div class="message" >
+                                @t.Numberphone
+                            </div>
+                        
+
+                    </div>
+                    }
+                }
+            }
+
+
+
+         
+        
+
+
+
+        </div>
+
+    </div>
+
+}
+
+
+
+@code {
+    [Parameter]
+    public string IdWhatsapp { get; set; }
+    [Parameter]
+    public EventCallback<Conversation> OnConversationSelected { get; set; }
+
+
+
+    List<Conversation> conversations = new List<Conversation>();
+
+    List<Contact> Contacts = new List<Contact>();
+
+    string search;
+    bool boolsearch= false;
+
+    string txtworning;
+
+
+    // public bool boolsearch { get; set; } = false;
+
+    Conversation selected;
+
+    public bool isloading { get; set; } = true;
+
+    [Inject]
+    protected AuthenticationStateProvider AuthenticationStateProvider { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        //await ConnectUsers();
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (user.Identity.IsAuthenticated)
+        {
+            username = user.Identity.Name;
+        }
+        else
+        {
+            // User is not authenticated, handle it accordingly
+        }
+        await base.OnInitializedAsync();
+        // await Connect();
+
+        await njs.InvokeVoidAsync("BlazorAudioRecorder.Initialize", DotNetObjectReference.Create(this));
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+
+      //  await ConnectUsers();
+        await fetchdata();
+        isloading = false;
+    }
+
+    void openconversation(Conversation c)
+    {
+        OnConversationSelected.InvokeAsync(c);
+        selected = c;
+
+    }
+
+
+    async Task searchcontact(string search = null)
+    {
+
+
+        // Contacts = _serviceContact.Contacts;
+        if (!string.IsNullOrEmpty(search))
+        {
+
+            boolsearch = true;
+            //     Contacts = Contacts.Where(contact =>
+            //     contact.FirstName.Contains(search) ||
+            //     contact.LastName.Contains(search) ||
+            //     contact.Email.Contains(search) || contact.Phones.Any(x => x.Numberphone.Contains(search))
+            //     )
+            // .ToList();
+            Contacts = await _serviceContact.SearchContact(search);
+        }
+
+        else
+        {
+            boolsearch = false;
+        }
+        StateHasChanged();
+    }
+
+    void OpenconversationwithContact(Contact contact, string phone)
+    {
+        var respone = conversations.Where(x => x.from == phone).FirstOrDefault();
+        
+        if (respone == null )
+        {
+            var conv = new Conversation { Contact = contact, from = phone, To = IdWhatsapp };
+            OnConversationSelected.InvokeAsync(conv);
+
+        }
+        else
+        {
+            OnConversationSelected.InvokeAsync(respone);
+        }
+    }
+
+
+    public async Task fetchdata()
+    {
+
+        if (_serviceContact != null && _service != null && IdWhatsapp != null)
+        {
+            selected = new Conversation();
+            //conversations.Clear();
+            await _serviceContact.GetContactsAsync();
+
+            Contacts = _serviceContact.Contacts;
+
+            await _service.GetConversations(IdWhatsapp);
+
+            conversations = _service.Conversations.OrderByDescending(c => c.Messages?.LastOrDefault()?.Id).ToList();
+
+
+            foreach (var c in conversations)
+            {
+                c.Messages.Reverse();
+            }
+        }
+        else
+        {
+            // Handle the null references or log a message for debugging
+        }
+    }
+    
+
+    
+
+
+
+}

@@ -1,0 +1,308 @@
+﻿@using System.Net.Http.Headers
+@inject NavigationManager _nav
+@inject IAuthService AuthService
+@inject IJSRuntime JSRuntime
+@* 
+<InputText @bind-Value="message" />
+<button @onclick="send">send</button> *@
+
+
+<div class="chat" style="background-color:white;border-radius:1rem">
+     
+    <div class="messages" id="chat" style="background-color:white;border-radius:1rem">
+       
+
+        @if (!isloading)
+        {
+            if (ConvTeam.Messages != null)
+                @foreach (var item in messages)
+                {
+                    @if (item?.UserID == int.Parse(id))
+                    {
+                        <div class="message parker">
+
+                            @if (item.Type == "text")
+                            {
+                                <text>@item.Body</text>
+                            }else
+                            {
+                                <audio controls>
+                                    <source src="data:audio/mp3;base64,@item.data" type="audio/mp3" />
+                                    
+                                </audio>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        @if (item.Type == "text")
+                        {
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.15rem" Style="padding: 0 0.25rem 0 0; text-transform: none;">
+
+
+                                <RadzenGravatar Style="height:20px;width:20px" Email="@item?.FromContext">
+                                </RadzenGravatar>
+                                <div class="message stark">
+                                    <p style="color:@colorsuser[item.From]">@item.From</p>
+                                    <text>@item.Body</text>
+                                </div>
+                            </RadzenStack>
+                        }else
+                        {
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.15rem" Style="padding: 0 0.25rem 0 0; text-transform: none;">
+
+
+                                <RadzenGravatar Style="height:20px;width:20px" Email="@item?.FromContext">
+                                </RadzenGravatar>
+                                <audio controls>
+                                    <source src="data:audio/ogg;base64,@item.data" type="audio/mp3" />
+                                    
+                                </audio>
+                            </RadzenStack>
+                        }
+                    }
+
+                }
+
+        }
+
+
+        
+    </div>
+    @if(showdivrecord){
+    <div class="input">
+        <i class="fas fa-comment-dots" @onclick=@(()=>showdivrecord=!showdivrecord)></i>
+
+        @if (voicemessage is not null)
+        {
+            <audio controls>
+                <source src="data:audio/mp3;base64,@voicemessage" type="audio/mp3" />
+                Your browser does not support the audio tag.
+            </audio>
+        }
+        else
+        {
+            <audio></audio>
+        }
+        <i class="far fa-play-circle" @onclick=butRecordAudioStart_Click></i>
+        <i class="far fa-pause-circle" @onclick=butRecordAudioPause_Click></i>
+        <i class="far fa-stop-circle" @onclick=butRecordAudioStop_Click></i>
+        <i class="far fa-paper-plane" @onclick=sendaudio></i>
+    </div>
+    }
+    else{
+    <div class="input">
+            <i class="fas fa-microphone" @onclick=@(x=>showdivrecord=!showdivrecord)></i><input placeholder="Type your message here!" type="text" @bind-value="message" /><i class="fas fa-paper-plane" @onclick=send></i>
+    </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public ConvTeam ConvTeam { get; set; }
+    List<Message> messages = new List<Message>();
+    string id=string.Empty;
+    bool isloading = true;
+    string username = string.Empty;
+    string message = string.Empty;
+    string email = string.Empty;
+
+    bool showdivrecord = false; 
+
+    string[] colors = new[] { "Red", "Blue", "Green", "Yellow", "Purple", "Orange", "Cyan", "Magenta", "Lime", "Pink", "Teal", "Lavender", "Brown", "Beige", "Maroon", "Mint", "Olive", "Apricot", "Navy", "Grey", "Black" };
+
+
+    static HubConnection hubConnection;
+    Dictionary<string,string> colorsuser= new Dictionary<string, string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        messages=new List<Message>();
+        id = await AuthService.GetId();
+        username = await AuthService.GetUserName();
+        email =await AuthService.GetEmail();
+        await connection();
+        messages = ConvTeam.Messages.OrderByDescending(m => m.Id).ToList();
+        await JSRuntime.InvokeVoidAsync("BlazorAudioRecorder.Initialize", DotNetObjectReference.Create(this));
+        randomcolor();
+        isloading = false;
+
+    }
+
+    void randomcolor()
+    {
+        var users = ConvTeam.Messages.Select(m => m.From).Distinct().ToList();
+
+
+        foreach (var item in users)
+        {
+            if (!colorsuser.ContainsKey(item))
+            {
+                var random = new Random();
+                var color = colors[random.Next(colors.Length)];
+                while (!colorsuser.ContainsValue(color))
+                {
+                    colorsuser.Add(item, color);
+                }
+
+
+            }
+        }
+
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+
+    }
+    async Task connection()
+    {
+        hubConnection = new HubConnectionBuilder().WithUrl(_nav.ToAbsoluteUri("/convteam?iduser=" + id).ToString()).Build();
+        hubConnection.On<Message>("resive", (mes) =>
+            {
+                if (!colorsuser.ContainsKey(mes.From))
+                {
+                    var random = new Random();
+                    var color = colors[random.Next(colors.Length)];
+                    while (!colorsuser.ContainsValue(color))
+                    {
+                        colorsuser.Add(mes.From, color);
+                    }
+
+
+                }
+                //if((conversation.from==mes.From && conversation.To==mes.To)||(conversation.from==mes.To && conversation.To==mes.From)  )
+                ConvTeam.Messages.Add(mes);
+                messages.Insert(0, mes);
+                StateHasChanged();
+
+            });
+        await hubConnection.StartAsync();
+    }
+
+    async Task send()
+    {
+
+        Message ms = new Message { From = username, To = ConvTeam.Id.ToString(),
+            Body=message,Timestamp=DateTime.Now.ToString(),
+            Type="text" ,UserID=int.Parse(id),FromContext=email};
+        if (hubConnection != null)
+            await hubConnection.SendAsync("SendMessage", ms);
+        else
+        {
+            await connection();
+            await hubConnection.SendAsync("SendMessage", ms);
+        }
+        message=string.Empty;
+    }
+
+
+    string voicemessage;
+    string mUrl;
+    public const string FormatDateTimeStamp = "yyyy_MM_dd__HH_mm_ss_ffff";
+    bool mDisableRecordAudioStart;
+    bool mDisableRecordAudioPause = true;
+    bool mDisableRecordAudioResume = true;
+    bool mDisableRecordAudioStop = true;
+    bool mDisableDownloadBlob = true;
+    void butRecordAudioStart_Click()
+    {
+        mUrl = "";
+
+        mDisableRecordAudioStart = true;
+        mDisableRecordAudioPause = false;
+        mDisableRecordAudioResume = true;
+        mDisableRecordAudioStop = false;
+        mDisableDownloadBlob = true;
+        JSRuntime.InvokeVoidAsync("BlazorAudioRecorder.StartRecord");
+    }
+
+    void butRecordAudioPause_Click()
+    {
+        mDisableRecordAudioStart = true;
+        mDisableRecordAudioPause = true;
+        mDisableRecordAudioResume = false;
+        mDisableRecordAudioStop = false;
+        mDisableDownloadBlob = true;
+        JSRuntime.InvokeVoidAsync("BlazorAudioRecorder.PauseRecord");
+    }
+
+    void butRecordAudioResume_Click()
+    {
+        mDisableRecordAudioStart = true;
+        mDisableRecordAudioPause = false;
+        mDisableRecordAudioResume = true;
+        mDisableRecordAudioStop = false;
+        mDisableDownloadBlob = true;
+        JSRuntime.InvokeVoidAsync("BlazorAudioRecorder.ResumeRecord");
+    }
+
+    void butRecordAudioStop_Click()
+    {
+        mDisableRecordAudioStart = false;
+        mDisableRecordAudioPause = true;
+        mDisableRecordAudioResume = true;
+        mDisableRecordAudioStop = true;
+        mDisableDownloadBlob = false;
+        JSRuntime.InvokeVoidAsync("BlazorAudioRecorder.StopRecord");
+    }
+
+
+
+    [JSInvokable]
+    public async Task OnAudioUrl(string vUrl)
+    {
+        mUrl = vUrl;
+        await InvokeAsync(() => StateHasChanged());
+    }
+
+    [JSInvokable]
+    public async Task OnAudioBase64(string b)
+    {
+        voicemessage = b;
+        await InvokeAsync(() => StateHasChanged());
+    }
+
+    async Task sendaudio()
+    {
+        byte[] data =Convert.FromBase64String(voicemessage) ;
+        var content = new MultipartFormDataContent();
+
+        var filecontent = new ByteArrayContent(data);
+        filecontent.Headers.ContentType = new MediaTypeHeaderValue("audio/ogg");
+
+        filecontent.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data")
+            {
+                Name = "\"files\"",
+                FileName = "\"" + "audioTeam"+ConvTeam.Name+username+DateTime.Now.ToString() + "\""
+            };
+
+
+        content.Add(filecontent);
+        var http=await AuthService.GetHttpClient();
+        var response = await http.PostAsync("/uploadaudio", content);
+        var result = await response.Content.ReadAsStringAsync();
+
+        var ms = new Message { From = username, To = ConvTeam.Id.ToString(), Timestamp = DateTime.Now.ToString(), Type = "audio", Caption = message, data = data, MimeType = "audio/ogg",FromContext=email,UserID=int.Parse(id),base64=voicemessage };
+
+        message = string.Empty;
+        GC.Collect();
+        voicemessage = string.Empty;
+        // showvoicemessage();
+        if (hubConnection != null)
+            await hubConnection.SendAsync("SendMessage", ms);
+        else
+        {
+            await connection();
+            await hubConnection.SendAsync("SendMessage", ms);
+        }
+        ms = new Message();
+
+    }
+
+    async Task uploadvoicemessage( byte[] data)
+    {
+       
+
+    }
+}

@@ -1,0 +1,120 @@
+﻿.contacts-bg {
+	height: 86vh;
+	max-width: 24rem;
+	overflow-y: auto;
+	box-sizing: border-box;
+	border-radius: 1rem 0 0 1rem;
+	border-right: 1px solid #e6e6e6;
+	border-bottom: 1px solid #e6e6e6;
+	transition: transform 500ms;
+	background-color: white;
+	box-shadow: none;
+}
+
+
+
+.contacts-head {
+	background-color: transparent;
+	height: 7%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-bottom: 0.5 solid #f0f0f0;
+}
+
+	.contacts-head label {
+		font-size: 30px;
+		font-weight: 100;
+	}
+
+.search {
+	padding: 0.4rem 2rem;
+	/*background-color : ;*/
+}
+
+
+
+
+	.search .search-container button {
+		border: none;
+		width: auto;
+		border-left: 0.5px black solid;
+		background-color: transparent;
+	}
+
+	.search .search-container {
+		display: flex;
+		align-items: center;
+		background-color: #FAFAFA;
+		border-radius: 30px;
+		box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+		padding: 10px 20px;
+		width: 300px;
+	}
+
+		.search .search-container .search-input {
+			border: none;
+			outline: none;
+			flex-grow: 1;
+			font-size: 16px;
+			background-color:transparent;
+		}
+
+.search-input::placeholder {
+	  color:   #bbb;
+}
+
+.contact {
+	position: relative;
+	margin-bottom: 0.2rem;
+	padding-left: 1rem;
+	height: 4.5rem;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+.selected {
+	position: relative;
+	margin-bottom: 0.2rem;
+	padding-left: 1rem;
+	height: 4.5rem;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	background-color: #F0F0F0;
+}
+
+	.contact:hover {
+		background-color: #F0F0F0;
+	}
+
+	.contact .pic {
+		position: absolute;
+		left: 0;
+	}
+
+	.contact .name {
+		font-weight: 500;
+		margin-bottom: 0.125rem;
+	}
+
+	.contact .message,
+	.contact .seen {
+		font-size: 0.9rem;
+		color: #999;
+	}
+
+	.contact .badge {
+		box-sizing: border-box;
+		position: absolute;
+		width: 1.5rem;
+		height: 1.5rem;
+		text-align: center;
+		font-size: 0.9rem;
+		padding-top: 0.125rem;
+		border-radius: 1rem;
+		top: 0;
+		left: 2.5rem;
+		background: #333;
+		color: white;
+	}

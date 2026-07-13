@@ -1,0 +1,18 @@
+﻿div .headteam {
+    background-color: #F9FBFC !important;
+    padding: 1rem !important;
+    margin: 15px;
+    border: 1px solid #ddd !important;
+    border-radius: 8px !important;
+    cursor: pointer !important;
+}
+
+.headteam:hover {
+    background-color: #E7E8E8 !important;
+}
+
+.background {
+    padding: 0 5%;
+    width: 100%;
+    justify-content: center;
+}

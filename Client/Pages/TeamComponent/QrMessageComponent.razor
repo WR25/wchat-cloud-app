@@ -1,0 +1,87 @@
+﻿@page "/QrMessage/{whatsappID}"
+@inject IQRMessageService _servic
+
+<div class="container">
+    <h3 class="text-center">QR Message</h3>
+
+    <RadzenFieldset Text="Générer un code QR">
+        <RadzenStack Gap="1rem">
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenLabel Text="Message" Component="CardId" />
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="8">
+                    <input type="text" class="form-control" Style="width: 100%;" @bind-value="@message" />
+                </RadzenColumn>
+            </RadzenRow>
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn>
+                    <RadzenButton  Text="Ajouter" Click="@(async ()=>await AddQrMessage())"  Size=ButtonSize.Small class="rz-border-radius-6 "  ButtonStyle="ButtonStyle.Secondary"
+                                  Style="@buttonStyle"
+                                  @onmouseenter="OnMouseEnter"
+                                  @onmouseleave="OnMouseLeave">
+                    </RadzenButton>
+                </RadzenColumn>
+            </RadzenRow>
+        </RadzenStack>
+    </RadzenFieldset>
+
+    <RadzenDataList WrapItems="true" AllowPaging="false" Data="@qRMessages" TItem="QRMessage">
+        <Template Context="qrMessage">
+            <RadzenCard Style="width:200px;">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center">
+
+                    <RadzenStack Gap="0">
+                        <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-2 rz-my-0">Message</RadzenText>
+                        <RadzenText TextStyle="TextStyle.Body1"><b>@(qrMessage?.ProfiledMessage)</b></RadzenText>
+                        <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-4 rz-mb-0">URL</RadzenText>
+                        <RadzenText TextStyle="TextStyle.Body1"><b>@(qrMessage.DeeplinkUrl)</b></RadzenText>
+                    </RadzenStack>
+                </RadzenStack>
+                <hr style="border: none; background-color: rgba(0,0,0,.2); height: 1px; margin: 1rem 0;" />
+                <RadzenRow>
+                    <RadzenColumn Size="8" Class="rz-text-truncate">
+                        <b>@(qrMessage.Code)</b>
+                    </RadzenColumn>
+                    <RadzenColumn Size="4" Class="rz-text-align-end">
+                        <RadzenBadge BadgeStyle="BadgeStyle.Secondary"><a href="@qrMessage.QrImmageUrl" class="text-white" target="_blank">Télécharger</a></RadzenBadge>
+                    </RadzenColumn>
+                </RadzenRow>
+            </RadzenCard>
+        </Template>
+    </RadzenDataList>
+</div>
+@code {
+    [Parameter]
+    public string whatsappID { get; set; }
+    List<QRMessage> qRMessages;
+    QRMessage qR = new QRMessage();
+    string message;
+    protected override async Task OnInitializedAsync()
+    {
+        await _servic.GetQrMessages();
+        qRMessages = _servic.qRMessages;
+    }
+    async Task AddQrMessage()
+    {
+        qR.Message = message;
+        qR.WhatsappId = whatsappID;
+        message = string.Empty;
+        await _servic.AddqRMessage(qR);
+        qR = new QRMessage();
+        qRMessages = _servic.qRMessages;
+    }
+
+
+    string buttonStyle = "margin-bottom: 16px; background-color:transparent;color:#2F4F4F;border-color:#2F4F4F;width:120px";
+
+    void OnMouseEnter()
+    {
+        buttonStyle = "margin-bottom: 16px; background-color:#2F4F4F;color:white;width:120px";
+    }
+
+    void OnMouseLeave()
+    {
+        buttonStyle = "margin-bottom: 16px; background-color:transparent;color:#2F4F4F;border-color:#2F4F4F;width:120px";
+    }
+}

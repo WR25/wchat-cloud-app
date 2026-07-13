@@ -1,0 +1,28 @@
+﻿input,
+button,
+select,
+button, .btn, .btn-primary {
+    outline: none;
+    box-shadow: none;
+    border: 1px solid #e6e6e6;
+}
+
+    input:focus,
+    button:focus,
+    select:focus,
+    button:active, .btn:active, .btn:focus, .btn-primary:active, btn-primary:focus {
+        outline: none;
+        box-shadow: none;
+        border: 1px solid #e6e6e6;
+    }
+
+
+.background {
+    padding: 0 5%;
+    width: 100%;
+    justify-content: center;
+}
+
+.search-btn {
+    border-color: #003853;
+}

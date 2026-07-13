@@ -1,0 +1,209 @@
+﻿@using System.Globalization
+@page "/IndexTeam/{id:int}"
+@inject ITeamService _service
+@inject NavigationManager _nav
+@inject IJSRuntime njs
+@inject DialogService DialogService
+@inject TooltipService TooltipService
+@inject IConversationService _conversationService
+@attribute [Authorize]
+
+<div style="text-align:center;font-weight:bold;color:#3A6060 ;font-size:x-large ;top:0;border-top-left-radius: 1rem;
+    border-top-right-radius: 1rem;margin-bottom:10px;">
+    @team.Name
+</div>
+
+<div class="navbar">
+    <div class="ag-courses_box">
+        <div class="ag-courses_item" @onclick=@(() => SetView(View.Tasks))>
+            <span class="ag-courses-item_link @(selectedView == View.Tasks ? "selected" : "")">
+                <div class="ag-courses-item_bg"></div>
+                <div class="ag-courses-item_title">
+                    Suivi des tâches
+                </div>
+            </span>
+        </div>
+
+        <div class="ag-courses_item " @onclick=@(x=>_nav.NavigateTo("/List/"+team.IDwhatsapp))>
+            <span class="ag-courses-item_link @(selectedView == View.Conversation ? "selected" : "")">
+                <div class="ag-courses-item_bg"></div>
+                <div class="ag-courses-item_title">
+                    Conversations WhatsApp
+                </div>
+                <div style=" margin-top:2px;margin-left: 15px;color:lightgreen;font-size:11px;">
+                    Messages non lus
+                    <span class="ag-courses-item_date">
+                        @messagenotread
+                    </span>
+                </div>
+            </span>
+        </div>
+
+        <div class="ag-courses_item " @onclick=@(() => SetView(View.ExcelFile))>
+            <span class="ag-courses-item_link @(selectedView == View.ExcelFile ? "selected" : "")">
+                <div class="ag-courses-item_bg"></div>
+                <div class="ag-courses-item_title">
+                    Importer des contacts à partir d'un fichier EXCEL
+                </div>
+            </span>
+        </div>
+
+        <div class="ag-courses_item " @onclick=@(() => SetView(View.ExcelMsg))>
+            <span class="ag-courses-item_link @(selectedView == View.ExcelMsg ? "selected" : "")">
+                <div class="ag-courses-item_bg"></div>
+                <div class="ag-courses-item_title">
+                    Envoyer un message avec EXCEL
+                </div>
+            </span>
+        </div>
+
+        <div class="ag-courses_item " @onclick=@(() => SetView(View.QR))>
+            <span class="ag-courses-item_link @(selectedView == View.QR ? "selected" : "")">
+                <div class="ag-courses-item_bg"></div>
+                <div class="ag-courses-item_title">
+                    Générer un code QR pour un message WhatsApp
+                </div>
+            </span>
+        </div>
+
+        <div class="ag-courses_item " @onclick=@(() => SetView(View.Contacts))>
+            <span class="ag-courses-item_link @(selectedView == View.Contacts ? "selected" : "")">
+                <div class="ag-courses-item_bg"></div>
+                <div class="ag-courses-item_title">
+                    Contacts ajoutés au groupe
+                </div>
+            </span>
+        </div>
+
+        
+    </div>
+</div>
+
+
+
+<div class="">
+    
+    <div class="main-content">
+        @switch (currentView)
+        {
+            case View.Contacts:
+                <div class="contacts">
+                    <DataContact contacts="@team.Contacts" idTeam="@team.Id" />
+                </div>
+                break;
+
+            case View.Tasks:
+                 <div>
+                    <TaskComponenet Id=@id />
+                    <br />
+                    <div style="text-align:center;justify-content:center;color:#2F4F4F;font-weight:bold;margin-bottom:10px">
+                        Tâches des membres du groupe
+                    </div>
+                    <IdexAppointment Team=@team index=false />
+                </div> 
+                break;
+
+            case View.QR:
+                <div>
+                    <QrMessageComponent whatsappID=@team.IDwhatsapp />
+                </div>
+                break;
+
+            case View.ExcelMsg:
+                <div>
+                    <SendMessageUsingExcelComponent conversationto=@team.IDwhatsapp />
+                </div>
+                break;
+
+            case View.ExcelFile:
+                <div>
+                    <ContactTeam id=@team.Id />
+                </div>
+                break;
+
+
+            case View.Conversation:
+                <div>
+                    <WhatsappCloudApp.Client.Pages.Conversation.IndexConversation IdWhatsapp=@team.IDwhatsapp />
+                </div>
+                break;
+            
+        }
+    </div>
+    
+
+</div>
+
+
+@code {
+    [Parameter]
+    public int id { get; set; }
+    Team team = new Team();
+    int messagenotread = 0;
+    private View currentView = View.Tasks;
+    private View selectedView = View.Tasks; 
+
+    enum View
+    {
+        None,
+        Contacts,
+        Tasks,
+        QR,
+        ExcelMsg,
+        ExcelFile,
+        Conversation,
+        Chatbot
+    }
+    // int notread;
+
+    protected override async Task OnParametersSetAsync()
+    {
+
+        await base.OnParametersSetAsync();
+
+        var respone = await _service.GetTeamByIdAsync(id);
+
+       
+
+        if (respone != null)
+        {
+            team = respone;
+            await _conversationService.GetConversations(team.IDwhatsapp);
+            var result = _conversationService.Conversations;
+            messagenotread = result.SelectMany(c => c.Messages).Where(x => x.IsRead == false).Count();
+        }
+        else
+        {
+            _nav.NavigateTo("/");
+        }
+
+
+    }
+    
+
+    async Task ShowComponentSendMessage()
+    {
+        await DialogService.OpenAsync("Send Message Using Excel", ds =>
+    @<div style="height:60vh">
+        <SendMessageUsingExcelComponent conversationto="@team.IDwhatsapp" />
+    </div>, new DialogOptions() { CloseDialogOnOverlayClick = true });
+    }
+    async Task ShowComponentUploadExcel()
+    {
+        await DialogService.OpenAsync("Upload Contact Using Excel", ds =>
+    @<div style="height:60vh">
+        <ContactTeam />
+    </div>, new DialogOptions() { CloseDialogOnOverlayClick = true });
+    }
+    async Task ShowListTemplateMessage()
+    {
+       
+    }
+
+    void SetView(View view)
+    {
+        currentView = view;
+        selectedView = view; 
+    }
+
+}

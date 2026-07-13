@@ -1,0 +1,105 @@
+﻿@inject IConversationService conversationService
+@page "/List/{IdWhatsapp}/{IdConv}"
+@page "/List/{IdWhatsapp}"
+@if (!loading)
+{
+    <div class="background-indexconv">
+
+
+
+        @if (showContactList)
+        {
+            <div class="listconv">
+                <ListConversation IdWhatsapp="@IdWhatsapp" OnConversationSelected="selectConversation" />
+            </div>
+        }
+
+
+        @if (conversation != null)
+        {
+            <div class="conv">
+
+                @*
+        <button class="buttondetail" @onclick=@(()=>showContactList=!showContactList)><i class="fas fa-list-ul"></i> List</button>
+        <button class="buttondetail float-end" @onclick=@(()=>showContactDetail=!showContactDetail)><i class="far fa-id-badge"></i>Detail</button>
+        *@
+
+                <ConversationComponent conversation="conversation" showContactList="switchContactList" showDetailContact="switchContactDetail" />
+
+            </div>
+
+
+            @if (showContactDetail)
+            {
+
+                <div class="details">
+                    <DetailContactConv id="conversation.Contact.Id" />
+                </div>
+            }
+        }
+
+    </div>
+
+
+
+
+
+}
+else
+{
+
+
+    <div class="d-flex justify-content-center">
+        <div class="spinner-border" role="status">
+            <span class="sr-only">Loading...</span>
+        </div>
+    </div>
+
+
+}
+@code {
+    public bool showContactList = true;
+    public bool showContactDetail = false;
+
+    [Parameter]
+    public string IdWhatsapp { get; set; }
+    [Parameter]
+    public string IdConv { get; set; }
+    bool loading = true;
+    WhatsappCloudApp.Shared.Conversation? conversation;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await conversationService.GetConversations(IdWhatsapp);
+        //Console.WriteLine(conversationService.Conversations.Count);
+        if (IdConv != null)
+        {
+            conversation = conversationService.Conversations.FirstOrDefault(x => x.Id == int.Parse(IdConv));
+            conversation.Messages.Reverse();
+            selectConversation(conversation);
+        }
+        else
+
+            selectConversation();
+
+        loading = false;
+
+    }
+    public void selectConversation(WhatsappCloudApp.Shared.Conversation? select = null)
+    {
+        conversation = select;
+
+
+        StateHasChanged();
+    }
+    public void switchContactDetail(bool showdetail = false)
+    {
+        showContactDetail = showdetail;
+        StateHasChanged();
+    }
+    public void switchContactList(bool showlist = true)
+    {
+        showContactList = showlist;
+        StateHasChanged();
+    }
+}

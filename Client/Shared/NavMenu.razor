@@ -1,0 +1,82 @@
+﻿@using System.Security.Claims
+@inject ITeamService _servic
+@inject NavigationManager _nav
+@inject ILocalStorageService LocalStorage
+@attribute [Authorize]
+@inject AuthenticationStateProvider AuthStateProvider
+
+<RadzenPanelMenu >
+    <h5 class="text-center" style="font-weight: bold;margin-left:10px;color:white;margin:20px 0;">
+        W-Chat
+    </h5>
+
+    <RadzenPanelMenuItem Icon="person" Text="Utilisateurs" Path="UserManager" />
+    <RadzenPanelMenuItem Icon="people" Text="Groupes" Path="TeamManager"  />
+    <RadzenPanelMenuItem Icon="smartphone" Text="Contacts" Path="DataContact"  />
+    <RadzenPanelMenuItem Icon="block" Text="Contacts bloqués" Path="blocked"  />
+</RadzenPanelMenu>
+
+@code {
+    private bool collapseNavMenu = true;
+    [Parameter]
+    public bool? Icon { get; set; }
+    static public List<Team> teams = new List<Team>();
+    string? navcss => Icon == true ? "nav-item px-3" : "nav-item ";
+    string email = string.Empty;
+    string name = string.Empty;
+    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+    [Inject]
+    protected AuthenticationStateProvider AuthenticationStateProvider { get; set; }
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+
+    public bool loading { get; set; } = true;
+    private string selectedMenuItem = String.Empty; // Default selected item
+
+    protected override async Task OnInitializedAsync()
+    {
+        await getInfofromAuth();
+        loading = false;
+    }
+
+    private void SelectMenuItem(string item, string url)
+    {
+        selectedMenuItem = item;
+        _nav.NavigateTo(url);
+    }
+
+    public async Task getInfofromAuth()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity.IsAuthenticated)
+        {
+            var emailClaim = user.FindFirst(ClaimTypes.Email);
+            if (emailClaim != null)
+            {
+                email = emailClaim.Value;
+            }
+            var nameClaim = user.FindFirst(ClaimTypes.Name);
+            if (nameClaim != null)
+            {
+                name = nameClaim.Value;
+            }
+        }
+        else
+        {
+            // User is not authenticated, handle it accordingly
+        }
+    }
+}
+
+<style>
+
+    .selecteed {
+        background-color: #C9CBCF !important;
+    }
+
+</style>

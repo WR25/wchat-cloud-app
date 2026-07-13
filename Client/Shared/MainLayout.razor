@@ -1,0 +1,128 @@
+﻿@using System.Security.Claims;
+@inherits LayoutComponentBase
+@inject NavigationManager _nav
+@attribute [Authorize(Roles = "isAdmin,isEmploy")]
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IAuthService _auth
+@inject ILocalStorageService LocalStorage
+@inject DialogService _DialogService
+@inject ISignalRService _signalr
+
+<HeadContent>
+    <RadzenTheme Theme="software" />
+</HeadContent>
+<AuthorizeView>
+
+    <NotAuthorized>
+        <RadzenComponents />
+        <LoginPage />
+    </NotAuthorized>
+
+    <Authorized>
+        <RadzenComponents />
+        <RadzenLayout>
+            <RadzenHeader>
+                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" >
+                    <RadzenSidebarToggle Click="@(() => leftSidebarExpanded = !leftSidebarExpanded)" />
+                    @* <RadzenText TextStyle="TextStyle.H5" Text="W-Chat" /> *@
+
+                    <div class="">
+                        <ProfileMenuComponent />
+                        <RadzenButton Icon="message" ButtonStyle="ButtonStyle.Dark" Variant="Variant.Outlined" Click="@(async () =>await openRightSidebar())"></RadzenButton>
+                    </div>
+                </RadzenStack>
+            </RadzenHeader>
+            <RadzenSidebar @bind-Expanded="@leftSidebarExpanded">
+                <RadzenPanelMenu>
+                    <NavMenu />
+                </RadzenPanelMenu>
+            </RadzenSidebar>
+            <RadzenBody>
+                <div class="rz-p-4">
+                    @Body
+                </div>
+            </RadzenBody>
+            
+        </RadzenLayout>
+       
+    </Authorized>
+
+
+</AuthorizeView>
+
+@code {
+    static bool leftSidebarExpanded;
+    static bool rightSidebarExpanded;
+    
+    bool sidebar1Expanded = true;
+    [Inject]
+    protected AuthenticationStateProvider AuthenticationStateProvider { get; set; }
+
+    // navbar
+    private string? NavMenuCssClass => sidebar ? "sidebar" : "sidebar1";
+    public bool sidebar { get; set; } = false;
+    public bool? Icon { get; set; }
+
+    // nav
+    protected override async Task OnInitializedAsync()
+    {
+        leftSidebarExpanded = false;
+        rightSidebarExpanded = false;
+        await getInfofromAuth();
+        await _signalr.ConnectAsync();
+        await _auth.GetId();
+        await _auth.GetUserName();
+    }
+
+    public async Task getInfofromAuth()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity.IsAuthenticated)
+        {
+            var RoleClaim = user.FindFirst(ClaimTypes.Role);
+            if (RoleClaim != null)
+            {
+                // Handle role claim
+            }
+        }
+        else
+        {
+            // User is not authenticated, handle it accordingly
+        }
+    }
+
+    string? logoutstring => Icon == true ? "logout" : "";
+
+    async Task Logout()
+    {
+        await LocalStorage.RemoveItemAsync("token");
+        await AuthStateProvider.GetAuthenticationStateAsync();
+        // _nav.NavigateTo("/", forceLoad: true);
+    }
+
+    private void ToggleSidebar()
+    {
+        leftSidebarExpanded = !leftSidebarExpanded;
+    }
+
+    async Task openRightSidebar()
+    {
+        await _DialogService.OpenSideAsync<WhatsappCloudApp.Client.Pages.ConversationTeam.ListConvTeamComponenet>("",
+        options: new SideDialogOptions { CloseDialogOnOverlayClick = true,
+            Position = DialogPosition.Right, ShowMask = true,
+            CssClass = "p-0 m-0 w-auto ", 
+            ShowTitle = false, ShowClose = false,
+                Style = "background-color: #2F4F4F; border-radius: 0px;margin:1rem;padding:0",
+            WrapperCssClass = "p-0 m-0", });
+    }
+    DialogPosition position;
+    bool closeDialogOnOverlayClick;
+    bool showMask;
+
+    public async ValueTask DisposeAsync()
+    {
+        await _signalr.LeaveGroupAsync();
+    }
+}

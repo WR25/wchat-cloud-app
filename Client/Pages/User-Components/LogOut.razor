@@ -1,0 +1,18 @@
+﻿@page "/logout"
+@inject NavigationManager _nav
+@inject ILocalStorageService LocalStorage
+@inject AuthenticationStateProvider AuthStateProvider
+@{
+     Logout();
+}
+<RadzenButton ButtonStyle="ButtonStyle.Dark" Text=" log out" class="rz-border-radius-6" Variant="Variant.Outlined" Click=@(x=>Logout()) />
+@code {
+    public async Task Logout()
+    {
+        await LocalStorage.RemoveItemAsync("token");
+        await AuthStateProvider.GetAuthenticationStateAsync();
+        _nav.NavigateTo("/");
+    }
+}
+ 
+

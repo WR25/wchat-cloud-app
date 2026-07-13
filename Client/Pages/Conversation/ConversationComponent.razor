@@ -1,0 +1,848 @@
+﻿ @using WhatsappCloudApp.Shared
+ @using System.IO
+ @using System.Text.Json
+ @using Microsoft.AspNetCore.Components.WebAssembly.Hosting
+ @using Radzen
+ @inject IConversationService _servic
+ @inject DialogService DialogService
+ @inject IJSRuntime JSRuntime
+ @inject IBlazorDownloadFileService _servicdown
+ @inject IPhoneService _phoneservice;
+ @inject IServiceFileUploadAndDownload _serviceFile
+ @inject IAuthService _authService
+ @inject DialogService DialogService
+ @inject NavigationManager _nav
+ @inject NotificationService _notificationService
+ @inject ITemplateService _serviceTemplate
+ @inject SharedStateService sharedState
+ @inject ISignalRService _signalRService
+ @implements IAsyncDisposable
+@attribute [Authorize]
+
+
+
+<div class="chat">
+
+
+    <div class="contact bar" @onclick=@(()=>selectedcontact=conversation.Contact.Id)>
+
+        <i class="fas fa-ellipsis-v" style="margin:1%" @onclick="@(async () => { contactList = !contactList; await showContactList.InvokeAsync(contactList); })"></i>
+        
+        <div class="left-section">
+            
+            @* <RadzenGravatar Email="@conversation?.Contact?.Email">
+            </RadzenGravatar> *@
+            <div class="col name" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" aria-controls="offcanvasRight">
+                @conversation.Contact.FirstName @conversation.Contact.LastName
+                <p class="">@conversation.from</p>
+            </div>
+            <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" JustifyContent="JustifyContent.Start" Class="users-badge">
+                @if (users != null)
+                {
+                    @foreach (var c in users)
+                    {
+                        <RadzenBadge IsPill="true" Variant="Variant.Outlined" BadgeStyle="BadgeStyle.Dark">
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.25rem" Style="padding: 0 0.25rem 0 0; text-transform: none;">
+                                <span class="fas fa-circle " style="color:greenyellow"></span>@c
+                            </RadzenStack>
+                        </RadzenBadge>
+                    }
+                }
+            </RadzenStack>
+        </div>
+        <div class="header" style="margin-top:1%">
+            
+            <button class="button-6" role="button" @onclick="@(async () => { contactDetail = !contactDetail; await showDetailContact.InvokeAsync(contactDetail); })">
+                <i class="fas fa-info-circle"></i>
+            </button>
+            <button class="button-6" role="button" @onclick="@(async () => { ShowBlock(); })">
+                <i class="fas fa-ban"></i>
+            </button>
+        </div>
+
+    </div>
+
+
+
+  
+
+    
+        <div class=" messages" id="chat">
+
+            <div class="time">
+                @conversation.Messages?.FirstOrDefault()?.Timestamp
+            </div>
+            @if (conversation.Messages is not null)
+            {
+            @foreach (var c in conversation.Messages)
+                {
+                    if (conversation.To == c.From)
+                    {
+                        <div class="message parker" @onclick="@(async  ()=>await ShowDetailMessage(c) )">
+                            @if (c.Type == "text")
+                            {
+                                @c.Body
+                              @*   <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" JustifyContent="JustifyContent.Center">
+                                    <RadzenBadge Style="color:white" Shade="Shade.Darker" Variant="Variant.Text" Text=@("envoyé par :"+c.UserID) />
+                                </RadzenStack> *@
+                            }
+                            else
+                            {
+                                @if (c.fileid != 0 && c.fileid != null)
+                                {
+
+                                    switch (c.MimeType)
+                                    {
+                                        case "image/jpeg":
+                                        case "image/png":
+                                        case "image/gif":
+                                        case "image/bmp":
+                                        case "image/svg+xml":
+                                        case "image/webp":
+
+
+                                            <img class="rounded-3" src="download/@c.fileid" alt="Image" height="200px" style="background-color:azure" />
+
+
+                                            break;
+
+                                        case "video/mp4":
+                                        case "video/webm":
+                                        case "video/ogg":
+                                            <video height="200px" controls>
+                                                <source src="download/@c.fileid" type="@c.MimeType" />
+
+                                            </video>
+                                            break;
+
+                                        case "audio/mpeg":
+                                        case "audio/ogg":
+                                        case "audio/ogg; codecs=opus":
+                                        case "audio/wav":
+                                        case "audio/mp3":
+                                            if (c.data != null)
+                                            {
+                                                <audio controls>
+                                                    <source src="data:@c.MimeType;base64,@Convert.ToBase64String(c.data)" type="@c.MimeType" />
+                                                    Your browser does not support the audio tag.
+                                                </audio>
+                                            }
+                                            else
+                                            {
+                                                <audio controls>
+                                                    <source src="download/@c.fileid" type="audio/mp3" />
+                                                    Your browser does not support the audio tag.
+                                                </audio>
+                                            }
+                                            break;
+
+                                        // Add more cases for other file types as needed
+
+                                        default:
+
+                                            <a href="download/@c.fileid" target="_blank">download</a>
+                                            break;
+                                    }
+
+                                }
+                                else
+                                {
+
+                                }
+                                <p>@c.Caption</p>
+                               @*  <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" JustifyContent="JustifyContent.Center">
+                                    <RadzenBadge Style="color:white" Shade="Shade.Darker" Variant="Variant.Text" Text=@("sned by :"+c.UserID) />
+                                </RadzenStack> *@
+
+                            }
+                            @if (c.IsRead==true) { 
+                            @* <RadzenIcon Icon="done_all"  Style="color:aqua" /> *@
+                            }
+                        </div>
+                        
+                    }
+                    else
+                    {
+                        <div class="message stark">
+
+
+                            @if (c.Type == "text")
+                                @c.Body
+                            else
+                            {
+                                @if (c.fileid != 0 && c.fileid != null)
+                                {
+
+                                    switch (c.MimeType)
+                                    {
+                                        case "image/jpeg":
+                                        case "image/png":
+                                        case "image/gif":
+                                        case "image/bmp":
+                                        case "image/svg+xml":
+                                        case "image/webp":
+
+
+                                            <img class="rounded-3" src="download/@c.fileid" alt="Image" height="200px" style="background-color:azure" />
+
+
+                                            break;
+
+                                        case "video/mp4":
+                                        case "video/webm":
+                                        case "video/ogg":
+                                            <video height="200px" controls>
+                                                <source src="download/@c.fileid" type="@c.MimeType" />
+
+                                            </video>
+                                            break;
+
+                                        case "audio/mpeg":
+                                        case "audio/ogg":
+                                        case "audio/wav":
+                                        case "audio/ogg; codecs=opus":
+                                        case "audio/mp3":
+                                            if (c.data != null)
+                                            {
+                                                <audio controls>
+                                                    <source src="data:@c.MimeType;base64,@Convert.ToBase64String(c.data)" type="@c.MimeType" />
+                                                    Your browser does not support the audio tag.
+                                                </audio>
+                                            }
+                                            else
+                                            {
+                                                <audio controls>
+                                                    <source src="download/@c.fileid" type="audio/mp3" />
+                                                    Your browser does not support the audio tag.
+                                                </audio>
+                                            }
+                                            break;
+
+                                        // Add more cases for other file types as needed
+
+                                        default:
+
+                                            <a href="download/@c.fileid" target="_blank">download</a>
+                                            <a class="nav-link" href="download/@c.fileid"><i class="@DetermineIcon(c.MimeType)"></i>download file is type @c.MimeType</a>
+                                            break;
+                                    }
+
+                                }
+                                else
+                                {
+
+                                }
+                                <p>@c.Caption</p>
+                            }
+                        </div>
+                    }
+                }
+            }
+
+        </div>
+   
+    @if (showdivinput)
+    {
+        <div class="input">
+            <i class="fas fa-camera" @onclick="showupload"></i>
+
+            <i class="far fa-list-alt" @onclick="ShowListTemplate"></i>
+            <i class="far fa-laugh-beam"></i>
+            <textarea placeholder="Type your message here!" multiple type="text" @bind=message rows="1" /><i class="far fa-paper-plane" @onclick=Sendmessage></i>
+            <i class="fas fa-microphone" @onclick="showvoicemessage"></i>
+            <i class="fas fa-map-marker" @onclick="ShowMap"></i>
+
+        </div>
+    }
+    @if (showrecorddiv)
+    {
+
+        <div class="input">
+            <i class="fas fa-comment-dots" @onclick=showvoicemessage></i>
+
+            @if (voicemessage is not null)
+            {
+                <audio controls>
+                    <source src="data:audio/mp3;base64,@voicemessage" type="audio/mp3" />
+                    Your browser does not support the audio tag.
+                </audio>
+            }
+            else
+            {
+                <audio></audio>
+            }
+            <i class="far fa-play-circle" @onclick=butRecordAudioStart_Click></i>
+            <i class="far fa-pause-circle" @onclick=butRecordAudioPause_Click></i>
+            <i class="far fa-stop-circle" @onclick=butRecordAudioStop_Click></i>
+            <i class="far fa-paper-plane" @onclick=sendaudio></i>
+        </div>
+
+    }
+
+    @if (showuploaddiv)
+    {
+
+        <div class="input">
+            <RadzenUpload Multiple=false ChooseText="" Url=@($"upload/{conversation.To}") Style="color:black " Icon="upload" IconColor="black"
+                          Complete=@CompleteUpload Progress=@(args => OnProgress(args, "Upload with additional parameter"))
+                          class="rz-border-radius-6"
+                          InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "select file" }})"></RadzenUpload>
+            <input placeholder="Type your message here!" type="text" @bind=caption /><i class="far fa-paper-plane" @onclick=sendmediamessage></i>
+
+
+        </div>
+    }
+
+
+</div>
+
+
+
+
+@code {
+    [Parameter]
+    public Conversation conversation { get; set; }
+
+   
+    ListConversation list = new ListConversation();
+    List<Message> Uploadmessage = new List<Message>();
+    Message ms;
+    string test;
+
+    bool ismediaid = false;
+
+    public string message;
+    public string caption;
+
+    bool showuploaddiv = false;
+    bool showrecorddiv = false;
+    bool showdivinput = true;
+    bool enabletextupload = false;
+
+    int selectedcontact;
+    int idfile = 0;
+
+
+
+    async Task showupload()
+    {
+        await DialogService.OpenAsync("Upload File", ds =>
+    @<div class="input">
+
+
+        <RadzenUpload Multiple=false ChooseText="" Url=@($"upload/{conversation.To}") Style="color:black " Icon="upload" IconColor="black"
+                      Complete=@CompleteUpload Progress=@(args => OnProgress(args, "Upload with additional parameter"))
+                      class="rz-border-radius-6"
+                      InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "select file" }})"></RadzenUpload>
+
+        <textarea placeholder="Type your message here!" type="text" @bind=caption />
+
+
+        <i class="far fa-paper-plane" @onclick=sendmediamessage></i>
+
+
+    </div>
+    , new DialogOptions()
+        {
+            CssClass = "chat"
+        ,
+            CloseDialogOnOverlayClick = true
+        });
+    }
+    void showvoicemessage()
+    {
+        showrecorddiv = !showrecorddiv;
+        showdivinput = !showdivinput;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        sharedState.OnChange += StateHasChanged;
+        await base.OnInitializedAsync();
+        await JSRuntime.InvokeVoidAsync("BlazorAudioRecorder.Initialize", DotNetObjectReference.Create(this));
+        await getInfofromAuth();
+        await Connect();
+
+
+    }
+
+
+
+    [Inject]
+    protected AuthenticationStateProvider AuthenticationStateProvider { get; set; }
+
+
+
+
+
+
+
+
+    protected override async Task OnParametersSetAsync()
+    {
+
+        // await ConnectUsers();
+        await getInfofromAuth();
+
+        await _signalRService.ConnectAsyncConversation();
+        await _signalRService.JoinGroupAsync(conversation.Id.ToString());
+       // _signalRService.Messages=conversation.Messages;
+        _signalRService.MessageReceived += HandleMessageReceived;
+        _signalRService.ListUsers += UpdateUsersList;
+
+        await base.OnParametersSetAsync();
+
+    }
+    private void HandleMessageReceived(Message message)
+    {
+        if(conversation.Messages.Where(x=>x.Id==message.Id).Count()==0)
+        conversation.Messages.Insert(0, message);
+        InvokeAsync(StateHasChanged); // Notify Blazor that the state has changed and the UI needs to be re-rendered
+    }
+    private void UpdateUsersList(List<string> users)
+    {
+       this.users=users;
+        InvokeAsync(StateHasChanged); // Notify Blazor that the state has changed and the UI needs to be re-rendered
+    }
+
+    //send message
+
+    async Task Sendmessage()
+    {
+
+        if (idfile == 0)
+            ms = new Message { From = conversation.To, To = conversation.from, Timestamp = DateTime.Now.ToString(), Type = "text", Body = message, UserID = int.Parse(idUser) };
+        else
+            ms = new Message { From = conversation.To, To = conversation.from, Timestamp = DateTime.Now.ToString(), Type = "file", Body = message, fileid = idfile, UserID = int.Parse(idUser) };
+
+        await send();
+
+
+
+        message = string.Empty;
+
+
+    }
+
+
+    //input file
+
+
+
+    //uploadradzen
+
+    double progress;
+    bool showProgress;
+    bool showComplete;
+    string completionMessage;
+    bool cancelUpload = false;
+    MediaResponeForWtp mediaResponeForWtp = new MediaResponeForWtp();
+    async Task CompleteUpload(UploadCompleteEventArgs args)
+    {
+
+        try
+        {
+            if (!args.Cancelled)
+            {
+                _notificationService.Notify(NotificationSeverity.Success, $"File uploaded successfully", $"File  has been uploaded successfully");
+                var gg = args.RawResponse;
+
+
+                mediaResponeForWtp = JsonSerializer.Deserialize<MediaResponeForWtp>(args.RawResponse);
+
+                if (mediaResponeForWtp.mediaid != null)
+                {
+                    ismediaid = true;
+                }
+            }
+            else
+                completionMessage = "Upload Cancelled!";
+
+
+        }
+        catch (Exception ex)
+        {
+            _notificationService.Notify(NotificationSeverity.Error, $"Error", $"Error uploading file");
+            // Console.WriteLine(ex.Message);
+
+        }
+        idfile = 0;
+
+    }
+
+    void TrackProgress(UploadProgressArgs args)
+    {
+        showProgress = true;
+        showComplete = false;
+        progress = args.Progress;
+
+        // cancel upload
+        args.Cancel = cancelUpload;
+
+        // reset cancel flag
+        cancelUpload = false;
+    }
+
+    void CancelUpload()
+    {
+        cancelUpload = true;
+    }
+
+
+    public async Task sendmediamessage()
+    {
+        if (mediaResponeForWtp.mediaid is not null)
+        {
+
+            mediaResponeForWtp.from = conversation.To;
+            mediaResponeForWtp.to = conversation.from;
+            mediaResponeForWtp.Caption = caption;
+            mediaResponeForWtp.UserId = int.Parse(idUser);
+
+            // await _servic.Sendmediatowtp(mediaResponeForWtp);
+            await sendMedia(mediaResponeForWtp);
+            mediaResponeForWtp = new MediaResponeForWtp();
+            caption = string.Empty;
+
+            ismediaid = false;
+        }
+
+    }
+
+
+
+
+    int customParameter = 1;
+
+    void OnChange(UploadChangeEventArgs args, string name)
+    {
+
+        foreach (var file in args.Files)
+        {
+
+        }
+
+
+    }
+
+    void OnProgress(UploadProgressArgs args, string name)
+    {
+
+
+
+    }
+
+    void OnComplete(UploadCompleteEventArgs args)
+    {
+
+    }
+
+
+
+
+
+
+
+    //reocrd voice message
+    string voicemessage;
+    string mUrl;
+    public const string FormatDateTimeStamp = "yyyy_MM_dd__HH_mm_ss_ffff";
+    bool mDisableRecordAudioStart;
+    bool mDisableRecordAudioPause = true;
+    bool mDisableRecordAudioResume = true;
+    bool mDisableRecordAudioStop = true;
+    bool mDisableDownloadBlob = true;
+    void butRecordAudioStart_Click()
+    {
+        mUrl = "";
+
+        mDisableRecordAudioStart = true;
+        mDisableRecordAudioPause = false;
+        mDisableRecordAudioResume = true;
+        mDisableRecordAudioStop = false;
+        mDisableDownloadBlob = true;
+        JSRuntime.InvokeVoidAsync("BlazorAudioRecorder.StartRecord");
+    }
+
+    void butRecordAudioPause_Click()
+    {
+        mDisableRecordAudioStart = true;
+        mDisableRecordAudioPause = true;
+        mDisableRecordAudioResume = false;
+        mDisableRecordAudioStop = false;
+        mDisableDownloadBlob = true;
+        JSRuntime.InvokeVoidAsync("BlazorAudioRecorder.PauseRecord");
+    }
+
+    void butRecordAudioResume_Click()
+    {
+        mDisableRecordAudioStart = true;
+        mDisableRecordAudioPause = false;
+        mDisableRecordAudioResume = true;
+        mDisableRecordAudioStop = false;
+        mDisableDownloadBlob = true;
+        JSRuntime.InvokeVoidAsync("BlazorAudioRecorder.ResumeRecord");
+    }
+
+    void butRecordAudioStop_Click()
+    {
+        mDisableRecordAudioStart = false;
+        mDisableRecordAudioPause = true;
+        mDisableRecordAudioResume = true;
+        mDisableRecordAudioStop = true;
+        mDisableDownloadBlob = false;
+        JSRuntime.InvokeVoidAsync("BlazorAudioRecorder.StopRecord");
+    }
+
+
+
+    [JSInvokable]
+    public async Task OnAudioUrl(string vUrl)
+    {
+        mUrl = vUrl;
+        await InvokeAsync(() => StateHasChanged());
+    }
+
+    [JSInvokable]
+    public async Task OnAudioBase64(string b)
+    {
+        voicemessage = b;
+        await InvokeAsync(() => StateHasChanged());
+    }
+
+    async Task sendaudio()
+    {
+        byte[] data = null;
+        if (voicemessage is not null)
+        {
+            data = Convert.FromBase64String(voicemessage);
+        }
+        // ms = new Message { From = conversation.To, To = conversation.from, Timestamp = DateTime.Now.ToString(), Type = "audio", Caption = message, data = data, MimeType = "audio/ogg" };
+        var voice = new VoiceMessage { From = conversation.To, To = conversation.from, MimeType = "audio/mpeg", datavoice = data };
+        conversation = await _servic.SendVoiceMessage(voice);
+        conversation.Messages.Reverse();
+        message = string.Empty;
+        GC.Collect();
+        voicemessage = string.Empty;
+        showvoicemessage();
+        ms = new Message();
+        await list.fetchdata();
+    }
+
+
+
+    //BLock
+    async Task ShowBlock()
+    {
+        await DialogService.OpenAsync("Bloquer contact", ds =>
+    @<div class="input">
+
+
+        <RadzenFieldset Style="width:100%">
+            <RadzenStack>
+
+
+
+                <RadzenRow AlignItems="AlignItems.Center">
+                    <RadzenColumn Size="12" SizeMD="4">
+                        <RadzenLabel Text="Excuse Message" />
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="8">
+                        <RadzenTextBox Style="width: 100%;" @bind-Value=ExcuseMessage />
+                    </RadzenColumn>
+                </RadzenRow>
+                <RadzenRow AlignItems="AlignItems.Center">
+                    <RadzenColumn Size="12" SizeMD="8">
+
+                    </RadzenColumn>
+                    <RadzenColumn Size="12" SizeMD="4">
+                        <RadzenButton Text="Bloquer" Click="BlockNumber"></RadzenButton>
+                    </RadzenColumn>
+                </RadzenRow>
+            </RadzenStack>
+        </RadzenFieldset>
+
+    </div>
+        , new DialogOptions()
+        {
+            CssClass = "chat"
+        ,
+            CloseDialogOnOverlayClick = true
+        });
+    }
+
+    //BLock
+    async Task ShowDetails()
+    {
+        await DialogService.OpenAsync("Profil Details", ds =>
+    @<div class="details">
+
+
+        <RadzenFieldset Style="width:100%">
+            <RadzenStack>
+                <DetailContactConv id="conversation.Contact.Id" />
+            </RadzenStack>
+        </RadzenFieldset>
+
+    </div>
+    , new DialogOptions()
+            {
+                CssClass = "chat"
+            ,
+                CloseDialogOnOverlayClick = true
+            });
+    }
+
+    //map
+    async Task ShowMap()
+    {
+        await DialogService.OpenAsync("Show map", ds =>
+    @<div class="container-fluid">
+        <div class="row p-3">
+            <div class="col">
+
+                <RadzenGoogleMap ApiKey="AIzaSyBYwcFy_LS_UpdCIv7KZJUVhj9kMyPFdmk" @ref=map style="height: 400px" Options=@(new Dictionary<string, object> { { "disableDoubleClickZoom", true } })
+                                 Zoom=@zoom Center=@(new GoogleMapPosition() { Lat = 42.6977, Lng = 23.3219 }) MapClick=@OnMapClick MarkerClick=@OnMarkerClick>
+                    <Markers>
+                        <RadzenGoogleMapMarker Title="London" Label="London" Position=@(new GoogleMapPosition() { Lat = 51.5074, Lng = 0.1278 }) />
+                        <RadzenGoogleMapMarker Title="Paris " Label="Paris" Position=@(new GoogleMapPosition() { Lat = 48.8566, Lng = 2.3522 }) />
+                        @if (showMadridMarker)
+                    {
+                        <RadzenGoogleMapMarker Title="Madrid " Label="Madrid" Position=@(new GoogleMapPosition() { Lat = 40.4168, Lng = -3.7038 }) />
+                    }
+
+                    </Markers>
+                </RadzenGoogleMap>
+            </div>
+        </div>
+    </div>
+        , new DialogOptions()
+        {
+            CssClass = "chat"
+        ,
+            CloseDialogOnOverlayClick = true
+        });
+    }
+
+
+    async Task ShowListTemplate()
+    {
+        await _serviceTemplate.GetTemplateMessages();
+        await DialogService.OpenAsync("Show List Template", ds =>
+    @<div class="container-fluid">
+        @foreach(var c in _serviceTemplate.TemplateMessages){
+    if (c.Message.Type == "text")
+    {
+        <div class="col p-2" @onclick=@(async ()=>await SendMessageUsingTemplate(c))>
+            <div class="card" style="width: 100%;">
+                <div class="card-body">
+                    <h5 class="card-title">@c.Title</h5>
+                    <h6 class="card-subtitle mb-2 text-body-secondary">@c.Tag</h6>
+                    <p class="card-text">@c.Message.Body</p>
+
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div>
+            <div class="card  p-2" style="width: 100%;" @onclick=@(async ()=>await SendMessageUsingTemplate(c))>
+                <div class="text-center">
+                    <img src="download/@c.Message.fileid" style="width:200px" alt="...">
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">@c.Title</h5>
+                    <h6 class="card-subtitle mb-2 text-body-secondary">@c.Tag</h6>
+                    <p class="card-text">@c.Message.Caption</p>
+                </div>
+            </div>
+        </div>
+    }
+    }
+    </div>
+    , new DialogOptions()
+    {
+        CssClass = "chat"
+    ,
+        CloseDialogOnOverlayClick = true
+    });
+    }
+    async Task SendMessageUsingTemplate(TemplateMessage templateMessage)
+    {
+        if (templateMessage.Message.Type == "text")
+        {
+            ms = new Message { From = conversation.To, To = conversation.from, Timestamp = DateTime.Now.ToString(), Type = templateMessage.Message.Type, Body = templateMessage.Message.Body, MimeType = templateMessage.Message.MimeType, UserID = int.Parse(idUser) };
+            await send();
+        }
+        else
+        {
+            mediaResponeForWtp.from = conversation.To;
+            mediaResponeForWtp.to = conversation.from;
+            mediaResponeForWtp.Caption = caption;
+            mediaResponeForWtp.UserId = int.Parse(idUser);
+            mediaResponeForWtp.fileid = templateMessage.Message.fileid;
+            mediaResponeForWtp.mediaid = templateMessage.Message.IdMedia;
+            mediaResponeForWtp.mediatype = templateMessage.Message.MimeType;
+            await sendMedia(mediaResponeForWtp);
+
+        }
+
+    }
+
+    async Task ShowDetailMessage(Message message)
+    {
+        
+        await DialogService.OpenAsync("message Details", ds =>
+    @<div class="details">
+
+
+        <RadzenFieldset Style="width:100%" >
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenLabel Text="id Message :"  />
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="8">
+                    <RadzenLabel Text="@message.Id.ToString()" />
+                </RadzenColumn>
+            </RadzenRow>
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenLabel Text="id User send :" />
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="8">
+                    <RadzenLabel Text=@message.UserID.ToString() />
+                </RadzenColumn>
+            </RadzenRow>
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenLabel Text="vue  :" />
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="8">
+                    <RadzenLabel Text=@message.IsRead.ToString() />
+                </RadzenColumn>
+            </RadzenRow>
+        </RadzenFieldset>
+
+    </div>
+    , new DialogOptions()
+    {
+        CssClass = "chat"
+            ,
+        CloseDialogOnOverlayClick = true
+    });
+    
+    }
+
+    //switch button
+    [Parameter]
+    public EventCallback<bool> showContactList { get; set; }
+    [Parameter]
+    public EventCallback<bool> showDetailContact { get; set; }
+    bool contactList = true;
+    bool contactDetail = false;
+
+    
+
+}

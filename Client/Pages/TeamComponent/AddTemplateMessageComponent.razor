@@ -1,0 +1,120 @@
+﻿ @using System.Text.Json
+@page "/AddTemplate/{Conversationfrom}"
+@inject ITemplateService _service
+@inject DialogService DialogService
+
+
+<form >
+    <RadzenFieldset Text="Purchase Info">
+        <RadzenStack  Gap="1rem">
+             <RadzenRow AlignItems="AlignItems.Center">
+                  <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenLabel Text="Title" Component="Title" />
+                  </RadzenColumn>
+                   
+                    <input type="text"  @bind-value=templateMessage.Title />
+                   
+             </RadzenRow>
+            <RadzenRow AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenLabel Text="Tag" Component="Tag" />
+                </RadzenColumn>
+                
+                    <input type="text"  @bind-value=templateMessage.Tag />
+                
+            </RadzenRow>
+            <div class="input" Style="width: 100%;">
+                <i class="fas fa-camera"></i>
+
+
+                <i class="far fa-laugh-beam"></i>
+                <input  placeholder="Type your message here!" type="text" @bind=ms />
+               
+                <RadzenUpload Multiple=false ChooseText="" Url=@($"upload/{Conversationfrom}") Style="color:black " Icon="upload" IconColor="black"
+                              Complete=@CompleteUpload
+                              class="rz-border-radius-6"
+                              InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "select file" }})"></RadzenUpload>
+
+            </div>
+
+        </RadzenStack>
+        <RadzenButton Text="Add" Click=@(() => Submit()) ButtonStyle="ButtonStyle.Success" Size=ButtonSize.Small class="rz-border-radius-6 " Style="margin-bottom:20px;margin-top:20px" />
+    </RadzenFieldset>
+     
+</form>
+
+@code {
+    [Parameter]
+    public string Conversationfrom { get; set; }
+   
+    Message message = new Message();
+    
+    string ms = string.Empty;
+
+    TemplateMessage templateMessage =new TemplateMessage();
+    async Task Submit()
+    {
+        if (!string.IsNullOrEmpty(message.MimeType))
+        {
+            message.Caption = ms;
+
+        }
+        else
+        {
+            message.Type = "text";
+            message.Body = ms;
+            message.From = Conversationfrom;
+        }
+        templateMessage.Message = message;
+        await _service.AddTemplate(templateMessage);
+        DialogService.Close();
+    }
+    async Task CompleteUpload(UploadCompleteEventArgs args)
+    {
+
+        try
+        {
+            if (!args.Cancelled)
+            {
+
+                var gg = args.RawResponse;
+
+
+                var result = JsonSerializer.Deserialize<MediaResponeForWtp>(args.RawResponse);
+
+
+                    message.fileid = result.fileid;
+                    message.MimeType = result.mediatype;
+                    message.From = Conversationfrom;
+                    message.Type = "file";
+
+                    
+                    
+                
+                
+            }
+            
+               
+
+
+        }
+        catch (Exception ex)
+        {
+
+            Console.WriteLine(ex.Message);
+
+        }
+       
+
+    }
+
+    void TrackProgress(UploadProgressArgs args)
+    {
+       
+    }
+
+    void CancelUpload()
+    {
+        
+    }
+}

@@ -1,0 +1,200 @@
+﻿.ag-format-container {
+	width: 1142px;
+	margin: 0 auto;
+}
+
+.ag-courses_box {
+	display: -webkit-box;
+	display: -ms-flexbox;
+	display: flex;
+	-webkit-box-align: start;
+	-ms-flex-align: start;
+	align-items: flex-start;
+	-ms-flex-wrap: wrap;
+	flex-wrap: wrap;
+	width: 100%;
+}
+
+.ag-courses_item {
+	-ms-flex-preferred-size: calc(16.66% - 1px);
+	flex-basis: calc(16.66% - 1px);
+	overflow: hidden;
+	cursor: pointer;
+	width: auto;
+	margin-left: 1px !important;
+}
+
+	/* Apply border radius to the first item */
+	.ag-courses_item:first-child .ag-courses-item_link {
+		border-top-left-radius: 10px; /* Adjust the radius value as needed */
+		border-bottom-left-radius: 10px; /* Adjust the radius value as needed */
+	}
+
+	/* Apply border radius to the last item */
+	.ag-courses_item:last-child .ag-courses-item_link {
+		border-top-right-radius: 10px; /* Adjust the radius value as needed */
+		border-bottom-right-radius: 10px; /* Adjust the radius value as needed */
+	}
+
+.ag-courses-item_link {
+	display: block;
+	padding: 20px 5px;
+	background-color: #2F4F4F;
+	overflow: hidden;
+	position: relative;
+	height: 100px;
+	width: auto;
+	margin-left: 1px !important;
+	margin-bottom: 5px;
+}
+
+	.ag-courses-item_link:hover,
+	.ag-courses-item_link:hover .ag-courses-item_date {
+		text-decoration: none;
+	}
+
+		.ag-courses-item_link:hover .ag-courses-item_bg {
+			-webkit-transform: scale(10);
+			-ms-transform: scale(10);
+			transform: scale(10);
+		}
+
+.ag-courses-item_title {
+	min-height: 50px;
+	margin-left: 12px;
+	overflow: hidden;
+	font-weight: bold;
+	font-size: 15px;
+	color: #FFF;
+	z-index: 2;
+	position: relative;
+}
+
+.ag-courses-item_date-box {
+	font-size: 8px;
+	color: white;
+	z-index: 3;
+	position: relative;
+}
+
+.ag-courses-item_date {
+	font-weight: bold;
+	color: white;
+	-webkit-transition: color .5s ease;
+	-o-transition: color .5s ease;
+	transition: color .5s ease;
+
+}
+
+.ag-courses-item_bg {
+	height: 100px;
+	width: 100px;
+	background-color: #f9b234;
+	z-index: 1;
+	position: absolute;
+	top: -75px;
+	right: -75px;
+	border-radius: 50%;
+	-webkit-transition: all .5s ease;
+	-o-transition: all .5s ease;
+	transition: all .5s ease;
+}
+
+.ag-courses_item:nth-child(1n) .ag-courses-item_bg {
+	background-color: cadetblue;
+}
+
+.ag-courses_item:nth-child(2n) .ag-courses-item_bg {
+	background-color: cadetblue;
+}
+
+.ag-courses_item:nth-child(3n) .ag-courses-item_bg {
+	background-color: cadetblue;
+}
+
+.ag-courses_item:nth-child(4n) .ag-courses-item_bg {
+	background-color: cadetblue;
+}
+
+.ag-courses_item:nth-child(5n) .ag-courses-item_bg {
+	background-color: cadetblue;
+}
+
+.ag-courses_item:nth-child(6n) .ag-courses-item_bg {
+	background-color: cadetblue;
+}
+
+.ag-courses_item:nth-child(7n) .ag-courses-item_bg {
+	background-color: cadetblue;
+}
+
+@media only screen and (max-width: 979px) {
+	.ag-courses_item {
+		-ms-flex-preferred-size: calc(50% - 30px);
+		flex-basis: calc(50% - 30px);
+	}
+}
+
+@media only screen and (max-width: 767px) {
+	.ag-format-container {
+		width: 96%;
+	}
+}
+
+@media only screen and (max-width: 639px) {
+	.ag-courses_item {
+		-ms-flex-preferred-size: 100%;
+		flex-basis: 100%;
+	}
+
+	.ag-courses-item_title {
+		min-height: 50px;
+		line-height: 1;
+		font-size: 24px;
+	}
+
+	.ag-courses-item_link {
+		padding: 22px 40px;
+	}
+
+	.ag-courses-item_date-box {
+		font-size: 16px;
+	}
+}
+
+.background {
+	background-color: white;
+	display: flex;
+	margin: 0 1%;
+	justify-content: center;
+	min-height: 85vh;
+	height: 100%;
+	border-bottom-left-radius: 1rem;
+	border-bottom-right-radius: 1rem;
+	max-width: 100%;
+	box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
+}
+
+.navbar {
+	background-color: white;
+	display: flex;
+	border-top-left-radius: 1rem;
+	border-top-right-radius: 1rem;
+	box-sizing: border-box;
+	justify-content: space-evenly;
+	margin: 0 1%;
+	max-width: 100%;
+	padding-top: 0;
+	box-shadow: initial;
+}
+
+.main-content {
+	flex-grow: 1;
+	padding: 20px;
+	margin-top: 20px;
+}
+
+.selected {
+	background-color: cadetblue; /* Couleur de surbrillance /
+color: #000; / Couleur du texte */
+}

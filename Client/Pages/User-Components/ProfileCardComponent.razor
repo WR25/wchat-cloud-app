@@ -1,0 +1,41 @@
+﻿@inject IAuthService _AuthService
+@page "/profile"
+<RadzenCard Style="height: 180px ;width:240px">
+    @if(isloading)
+    {
+        <div class="d-flex justify-content-center align-items-center" style="height: 100vh">
+            <div class="spinner-border text-primary" role="status">
+                <span class="sr-only">Loading...</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" JustifyContent="JustifyContent.Start" Class="users-badge">
+            <RadzenGravatar Email=@email>
+            </RadzenGravatar>
+            <RadzenText TextStyle="TextStyle.H6">Profile</RadzenText>
+            <RadzenIcon Icon="update" IconColor="grey"></RadzenIcon>
+        </RadzenStack>
+        <div Class="rz-text-align-center">
+
+            
+            <h4>
+                @username
+            </h4>
+        </div>
+    }
+</RadzenCard>
+
+@code {
+    bool isloading = true;
+    string email = string.Empty;
+    string username = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        email = await _AuthService.GetEmail();
+        username = await _AuthService.GetUserName();
+        isloading = false;
+    }
+}

@@ -1,0 +1,175 @@
+﻿@page "/AddUser"
+@page "/Updateuser/{Id:int}"
+@inject IUserService _service
+@inject NavigationManager _nav
+@inject DialogService _dialogService
+
+<PageTitle>Nouveau utilisateur</PageTitle>
+
+<RadzenFieldset Style="background-color :transparent; border :none">
+    <RadzenStack Gap="1rem">
+        <RadzenRow AlignItems="AlignItems.Center">
+            <RadzenColumn Size="12" SizeMD="4">
+                <RadzenLabel Text="Email" />
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="8">
+                <RadzenTextBox class="rz-border-radius-6" @bind-Value="@user.Email" Style="background-color:white" />
+            </RadzenColumn>
+        </RadzenRow>
+        <RadzenRow AlignItems="AlignItems.Center">
+            <RadzenColumn Size="12" SizeMD="4">
+                <RadzenLabel Text="Prénom" />
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="8">
+                <RadzenTextBox class="rz-border-radius-6" @bind-Value="@user.FirstName" Style="background-color:white" />
+            </RadzenColumn>
+        </RadzenRow>
+        <RadzenRow AlignItems="AlignItems.Center">
+            <RadzenColumn Size="12" SizeMD="4">
+                <RadzenLabel Text="Nom" />
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="8">
+                <RadzenTextBox class="rz-border-radius-6" @bind-Value="@user.LastName" Style="background-color:white" />
+            </RadzenColumn>
+        </RadzenRow>
+        <RadzenRow AlignItems="AlignItems.Center" Style="margin-bottom:0">
+            <RadzenColumn Size="12" SizeMD="4">
+                <RadzenLabel Text="Numer Telephone" />
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="4">
+                <RadzenTextBox class="rz-border-radius-6" @bind-Value="@user.Phone" Style="background-color:white" />
+            </RadzenColumn>
+        </RadzenRow>
+        <RadzenRow AlignItems="AlignItems.Center" Style="margin-bottom:0">
+            <RadzenColumn Size="12" SizeMD="4">
+                <RadzenLabel Text="Rôle" />
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="4">
+                <RadzenRadioButtonList Data="@data" @bind-Value="@user.Role" TValue="string" TextProperty="Name" ValueProperty="Role" class="mb-5" />
+            </RadzenColumn>
+        </RadzenRow>
+
+        <RadzenRow AlignItems="AlignItems.Center">
+            <RadzenColumn Size="12" SizeMD="4">
+                <RadzenLabel Text="Mot de passe" />
+            </RadzenColumn>
+            <RadzenColumn Size="12" SizeMD="8">
+                <RadzenPassword class="rz-border-radius-6" @bind-Value="@user.Password" Style="background-color:white" />
+            </RadzenColumn>
+        </RadzenRow>
+    </RadzenStack>
+
+
+    
+</RadzenFieldset>
+    @if (!relouding)
+{
+    <RadzenRow AlignItems="AlignItems.Center">
+        <RadzenColumn Style="margin-left:40%;">
+            <RadzenButton Variant="Variant.Outlined" Shade="Shade.Darker" Click="Onsubmite" Text="Valider" ButtonStyle="ButtonStyle.Secondary"
+                          Style="@buttonStyle"
+                          @onmouseenter="OnMouseEnter"
+                          @onmouseleave="OnMouseLeave">
+            </RadzenButton>
+        </RadzenColumn>
+    </RadzenRow>
+
+}
+else
+{
+    <div class="spinner-border text-success" role="status" style="color:#2F4F4F">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+}
+
+
+
+@code {
+    [Parameter]
+    public int? Id { get; set; } = null;
+
+    string text;
+    string Title;
+    string password;
+    string finaleTitle;
+    bool relouding = false;
+
+    User user = new User();
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id != null)
+        {
+
+            text = "Update";
+            var result = await _service.GetUser((int)Id);
+            password = user.Password;
+
+            if (result != null)
+            {
+                user = result;
+            }
+            else
+
+
+                Title = "Update User " + user.LastName.ToUpper() + " " + user.FirstName;
+        } else
+        {
+
+            text = "Add";
+            Title = "Add User";
+
+        }
+    }
+    async Task Onsubmite()
+    {
+        relouding = true;
+        if (Id == null){
+            await _service.addUser(user);
+
+
+        }
+
+
+        else{
+
+            await _service.updateUser(user);
+
+        }
+        // ManageUser manageUser = new ManageUser();
+        // await manageUser.fetchdata();
+        _dialogService.Close();
+    }
+    public class MyObject
+    {
+        public string Role { get; set; }
+        public string Name { get; set; }
+    }
+
+
+    IEnumerable<MyObject> data = new MyObject[] {
+        new MyObject(){ Role = "isEmploy" , Name = "Utilisateur"}, new MyObject() { Role = "isAdmin" , Name = "Administrateur"} };
+
+
+    async Task remove()
+    {
+        await _service.removeUser(user);
+        _dialogService.Close();
+    }
+
+
+
+
+    string buttonStyle = "margin-bottom: 16px; background-color:transparent;color:#2F4F4F;border-color:#2F4F4F;width:120px";
+
+    void OnMouseEnter()
+    {
+        buttonStyle = "margin-bottom: 16px; background-color:#2F4F4F;color:white;width:120px";
+    }
+
+    void OnMouseLeave()
+    {
+        buttonStyle = "margin-bottom: 16px; background-color:transparent;color:#2F4F4F;border-color:#2F4F4F;width:120px";
+    }
+
+
+}

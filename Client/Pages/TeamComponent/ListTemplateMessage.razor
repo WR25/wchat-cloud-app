@@ -1,0 +1,54 @@
+﻿
+@inject  ITemplateService _service
+
+
+@if (louading)
+{
+    <RadzenStack>
+        <RadzenProgressBarCircular ProgressBarStyle="ProgressBarStyle.Dark" Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+    </RadzenStack>
+}
+else
+{
+    <div class="container">
+        <div class="row row-cols-2">
+            @foreach (var c in _service.TemplateMessages)
+            {
+                if (c.Message.Type == "text")
+                {
+                    <div class="col p-2">
+                        <div class="card" style="width: 100%;">
+                            <div class="card-body">
+                                <h5 class="card-title">@c.Title</h5>
+                                <h6 class="card-subtitle mb-2 text-body-secondary">@c.Tag</h6>
+                                <p class="card-text">@c.Message.Body</p>
+                                
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div>
+                        <div class="card p-2" style="width: 100%;">
+                            <img src="download/@c.Message.fileid" class="card-img-top" style="height:100px" alt="...">
+                            <div class="card-body">
+                                <h5 class="card-title">@c.Title</h5>
+                                <h6 class="card-subtitle mb-2 text-body-secondary">@c.Tag</h6>
+                                <p class="card-text">@c.Message.Caption</p>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+}
+@code {
+    bool louading = true;
+    protected override async Task OnInitializedAsync()
+    {
+        await _service.GetTemplateMessages();
+        louading = false;
+    }
+}

@@ -1,0 +1,76 @@
+﻿@using Contact=WhatsappCloudApp.Shared.Contact
+@page "/ExcelContact"
+@inject NavigationManager _nav
+@inject DialogService DialogService
+<RadzenCard Class="rz-my-12 rz-mx-auto" Style="width: 60wv">
+
+    <RadzenRow Style="margin-bottom:5px">
+        <RadzenColumn>
+            <RadzenRow>
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-2 rz-my-0">Télécharger Excel</RadzenText>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="4">
+                    <a href="/generateExcel" target="_blank"><RadzenButton class="rz-border-radius-6" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Medium">Télécharger</RadzenButton></a>
+                </RadzenColumn>
+            </RadzenRow>
+        </RadzenColumn>
+        <RadzenColumn>
+            <RadzenRow>
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-4 rz-mb-0">Importer un fichier Excel</RadzenText>
+
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenUpload class="rz-border-radius-6" Url=@($"excelcontact/{id}") Style="margin-bottom:5px" Complete=OnComplete InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "sélectionner un fichier" }})" ChooseText="Choisir" />
+
+                </RadzenColumn>
+            </RadzenRow>
+        </RadzenColumn>
+    </RadzenRow>
+
+    <RadzenDataGrid @ref="grid" AllowFiltering="true" AllowPaging="true" PageSize="3" AllowSorting="true"
+                    Data="@contacts" TItem="Contact">
+        <Template Context="contact">
+            <RadzenCard Style="margin-bottom:20px">
+                ID du projet:
+                <b>@contact.IdProject</b>
+            </RadzenCard>
+            @if (contact.Phones != null)
+            {
+                <RadzenTabs>
+                    <Tabs>
+                        <RadzenTabsItem Text="Numéro de téléphone">
+                            <RadzenDataGrid AllowFiltering="true" AllowPaging="true" AllowSorting="true" Data="@contact.Phones" TItem="Phone">
+                                <Columns>
+                                    <RadzenDataGridColumn TItem="Phone" Property="Numberphone" Title="Numéro de téléphone" />
+
+                                </Columns>
+                            </RadzenDataGrid>
+                        </RadzenTabsItem>
+
+                    </Tabs>
+                </RadzenTabs>
+            }
+        </Template>
+        <Columns>
+            <RadzenDataGridColumn TItem="Contact" Property="Id" Title="ID du contact" Width="120px" />
+            <RadzenDataGridColumn TItem="Contact" Property="FirstName" Title="Prénom" Width="200px" />
+
+            <RadzenDataGridColumn TItem="Contact" Property="LastName" Title="Nom" FormatString="{0:d}" Width="140px" />
+            <RadzenDataGridColumn TItem="Contact" Property="Email" Title="Email" FormatString="{0:d}" Width="140px" />
+
+        </Columns>
+    </RadzenDataGrid>
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0">
+
+
+    </RadzenStack>
+</RadzenCard>
+
+@code {
+    [Parameter]
+    public int id { get; set; }
+    RadzenDataGrid<Contact> grid;
+
+}

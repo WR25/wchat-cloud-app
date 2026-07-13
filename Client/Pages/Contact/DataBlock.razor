@@ -1,0 +1,53 @@
+﻿@inject IBlockService _service
+@using WhatsappCloudApp.Shared
+
+@if (Loading != true)
+{
+    @* <RadzenButton Click=@(args => _nav.NavigateTo("/Addcontact")) Text="Secondary" ButtonStyle="ButtonStyle.Secondary" /> *@
+   
+    <RadzenDataGrid @ref="grid" AllowFiltering="true" AllowPaging="true" PageSize="3" AllowSorting="true"
+                    Data="@blocks" TItem="Block">
+       
+        <Columns>
+            <RadzenDataGridColumn TItem="Block" Property="Id" Title="Contact ID" Width="120px" />
+            <RadzenDataGridColumn TItem="Block" Property="PhoneNumber" Title="PhoneNumber" Width="200px" />
+
+            <RadzenDataGridColumn TItem="Block" Property="User" Title="user" FormatString="{0:d}" Width="140px" />
+            <RadzenDataGridColumn TItem="Block" Property="Excuse" Title="Excuse" FormatString="{0:d}" Width="140px" />
+            <RadzenDataGridColumn TItem="Block" Context="block" Filterable="false" Sortable="false" TextAlign="TextAlign.Right" Width="156px">
+                <Template Context="block">
+
+
+                    <RadzenButton ButtonStyle="ButtonStyle.Warning" Variant="Variant.Flat" Size="ButtonSize.Medium" class="rz-border-radius-6 " Click="@(args=>unblockPhoneNumber(block.PhoneNumber))" @onclick:stopPropagation="true"><i class="fas fa-unlock-alt"></i></RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+
+}
+else
+{
+    <RadzenStack AlignItems="AlignItems.Center" Class="rz-m-12" Gap="2rem">
+        <RadzenProgressBarCircular Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+
+    </RadzenStack>
+}
+@code {
+    [Parameter]
+    public List<Contact> Contacts { get; set; }
+
+    IEnumerable<Block> blocks;
+    RadzenDataGrid<Block> grid;
+    public bool Loading { get; set; } = true;
+    protected override async Task OnInitializedAsync()
+    {
+        await _service.GetListBlcok();
+        blocks = _service.Blocks;
+        Loading = false;
+    }
+    async Task unblockPhoneNumber(string phone)
+    {
+        await _service.DeblcokNumber(phone);
+        blocks= _service.Blocks;
+    }
+}

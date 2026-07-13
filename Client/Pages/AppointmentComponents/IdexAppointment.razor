@@ -1,0 +1,235 @@
+﻿@inject IAppointmentService _AppointmentService
+@inject DialogService DialogService
+@inject IAuthService _authService
+@inject TooltipService TooltipService
+<div class="container">
+    <AuthorizeView Roles="isAdmin">
+        <Authorized>
+            @if (islouding)
+            {
+                <RadzenProgressBarCircular ProgressBarStyle="ProgressBarStyle.Dark" Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+            }
+            else
+            {
+                @* <div style="color:#2F4F4F;font-weight:bold;margin-bottom:10px;font-size:20px;">
+                    Tâches des membres du groupe
+                </div> *@
+                if (index)
+                {
+                    <RadzenScheduler @ref=@scheduler style="height: 768px;" TItem="Appointment" Data=@appointments StartProperty="Start" EndProperty="End"
+                                     TextProperty="Text" SelectedIndex="2"
+                                     AppointmentRender=@OnAppointmentRender AppointmentMouseEnter=@OnAppointmentMouseEnter>
+                        <RadzenDayView />
+                        <RadzenWeekView />
+                        <RadzenMonthView />
+                    </RadzenScheduler>
+                }
+                else
+                {
+                    <RadzenScheduler @ref=@scheduler SlotRender=@OnSlotRender style="height: 768px;" TItem="Appointment" Data=@appointments StartProperty="Start" EndProperty="End"
+                                     TextProperty="Text" SelectedIndex="2"
+                                     SlotSelect=@OnSlotSelect AppointmentSelect=@OnAppointmentSelect AppointmentRender=@OnAppointmentRender AppointmentMouseEnter=@OnAppointmentMouseEnter>
+                        <RadzenDayView />
+                        <RadzenWeekView />
+                        <RadzenMonthView />
+                    </RadzenScheduler>
+                }
+            }
+        </Authorized>
+        <NotAuthorized>
+            @if (islouding)
+            {
+                <RadzenProgressBarCircular ProgressBarStyle="ProgressBarStyle.Dark" Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+            }
+            else
+            {
+                <RadzenScheduler @ref=@scheduler style="height: 768px;" TItem="Appointment" Data=@appointments StartProperty="Start" EndProperty="End"
+                                 TextProperty="Text" SelectedIndex="2"
+                                 AppointmentRender=@OnAppointmentRender AppointmentMouseEnter=@OnAppointmentMouseEnter>
+                    <RadzenDayView />
+                    <RadzenWeekView />
+                    <RadzenMonthView />
+                </RadzenScheduler>
+            }
+        </NotAuthorized>
+    </AuthorizeView>
+
+
+</div>
+
+@code {
+    RadzenScheduler<Appointment> scheduler;
+    [Parameter]
+    public bool index { get; set; }
+
+    [Parameter]
+    public Team Team { get; set; }
+
+    bool islouding = true;
+
+    Dictionary<DateTime, string> events = new Dictionary<DateTime, string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+
+
+        if (index)
+        {
+            await _AppointmentService.GetAppointmentsByIdUser(int.Parse(await _authService.GetId()));
+            if (Team != null)
+            {
+                appointments = _AppointmentService.Appointments.Where(x => x.For == Team.Id).ToList();
+            }
+            else
+            {
+                appointments = _AppointmentService.Appointments;
+            }
+
+        }
+        else
+        {
+
+            await _AppointmentService.GetAppointments();
+            if (Team != null)
+            {
+                appointments = _AppointmentService.Appointments.Where(x => x.For == Team.Id).ToList();
+            }
+            else
+            {
+                appointments = _AppointmentService.Appointments;
+            }
+
+        }
+        islouding = false;
+    }
+    protected async override Task OnParametersSetAsync()
+    {
+        await _AppointmentService.GetAppointments();
+        if (Team != null)
+        {
+            appointments = _AppointmentService.Appointments.Where(x => x.For == Team.Id).ToList();
+        }
+        else
+        {
+            appointments = _AppointmentService.Appointments;
+        }
+    }
+    IList<Appointment> appointments = new List<Appointment>();
+    void OnSlotRender(SchedulerSlotRenderEventArgs args)
+    {
+        // Highlight today in month view
+        if (args.View.Text == "Month" && args.Start.Date == DateTime.Today)
+        {
+            args.Attributes["style"] = "background: rgba(255,220,40,.2);";
+        }
+
+        // Highlight working hours (9-18)
+        if ((args.View.Text == "Week" || args.View.Text == "Day") && args.Start.Hour > 8 && args.Start.Hour < 19)
+        {
+            args.Attributes["style"] = "background: rgba(255,220,40,.2);";
+        }
+    }
+
+    async Task OnSlotSelect(SchedulerSlotSelectEventArgs args)
+    {
+        if (args.View.Text != "Year")
+        {
+            Appointment data = await DialogService.OpenAsync<AddAppointmentPage>("Ajouter un rendez-vous",
+            new Dictionary<string, object> { { "Start", args.Start }, { "End", args.End }, { "Team", Team } });
+
+            if (data != null)
+            {
+                appointments.Add(data);
+                await scheduler.Reload();
+            }
+        }
+    }
+
+    async Task OnAppointmentSelect(SchedulerAppointmentSelectEventArgs<Appointment> args)
+    {
+        var copy= new Appointment
+        {
+            Id = args.Data.Id,
+            Start = args.Data.Start,
+            End = args.Data.End,
+            Text = args.Data.Text,
+            For = args.Data.For,
+            UserId = args.Data.UserId,
+            Statue = args.Data.Statue
+        };
+
+        var data = await DialogService.OpenAsync<EditAppointmentPage>("Modifier tache", new Dictionary<string, object> { { "Appointment", copy } });
+
+        if (data != null)
+        {
+            args.Data.Start = data.Start;
+            args.Data.End = data.End;
+            args.Data.Text = data.Text;
+        }
+
+        await scheduler.Reload();
+    }
+
+    void OnAppointmentRender(SchedulerAppointmentRenderEventArgs<Appointment> args)
+    {
+        switch (args.Data.Statue)
+        {
+            case "NotStarted":
+                args.Attributes["style"] = "background: indianred";
+                break;
+            case "Started":
+                args.Attributes["style"] = "background: yellow";
+                break;
+            case "Completed":
+                args.Attributes["style"] = "background: green";
+                break;
+            case "Deleted":
+                args.Attributes["style"] = "background: gray";
+                break;
+            default:
+                break;
+        }
+    }
+
+    void OnAppointmentMouseEnter(SchedulerAppointmentMouseEventArgs<Appointment> args)
+    {
+        TooltipService.Open(args.Element, ts =>
+    @<RadzenStack Orientation="Orientation.Vertical" Gap="0" Class="rz-p-6" Style="min-width: 250px; max-width: 500px;">
+        <RadzenText TextStyle="TextStyle.H4" Class="rz-mb-4" Style="color: var(--rz-tooltip-color);">
+            @args.Data.Text
+        </RadzenText>
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="4px">
+            <RadzenText TextStyle="TextStyle.Body2" Style="color: var(--rz-tooltip-color); width: 44px;">
+                <strong>Début</strong>
+            </RadzenText>
+            <RadzenText TextStyle="TextStyle.Body2" Style="color: var(--rz-tooltip-color);">
+                @args.Data.Start.ToString("hh:mm ⋅ dddd, MMMM d")
+            </RadzenText>
+        </RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="4px">
+            <RadzenText TextStyle="TextStyle.Body2" Style="color: var(--rz-tooltip-color); width: 44px;">
+                <strong>Fin</strong>
+            </RadzenText>
+            <RadzenText TextStyle="TextStyle.Body2" Style="color: var(--rz-tooltip-color);">
+                @args.Data.End.ToString("hh:mm ⋅ dddd, MMMM d")
+            </RadzenText>
+        </RadzenStack>
+        <RadzenStack>
+            <RadzenText TextStyle="TextStyle.Body2" Style="color: var(--rz-tooltip-color); width: 44px;">
+                <strong>Pour l'équipe</strong>
+            </RadzenText>
+            <RadzenText TextStyle="TextStyle.Body2" Style="color: var(--rz-tooltip-color);">
+                @args.Data.For
+            </RadzenText>
+        </RadzenStack>
+        <RadzenStack>
+            <RadzenText TextStyle="TextStyle.Body2" Style="color: var(--rz-tooltip-color); width: 44px;">
+                <strong>Utilisateur responsable</strong>
+            </RadzenText>
+            <RadzenText TextStyle="TextStyle.Body2" Style="color: var(--rz-tooltip-color);">
+                @args.Data.UserId
+            </RadzenText>
+        </RadzenStack>
+    </RadzenStack>, new TooltipOptions { Position = TooltipPosition.Right, Duration = null });
+    }
+}

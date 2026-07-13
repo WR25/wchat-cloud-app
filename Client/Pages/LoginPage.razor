@@ -1,0 +1,128 @@
+﻿@page "/login"
+@inject AuthenticationStateProvider AuthStateProvider
+@inject ILoginServices _service
+@inject ILocalStorageService LocalStorage
+@inject NavigationManager _nav
+
+
+
+    <div class="">
+        <div class=" form-container sign-in-container">
+            @if (!showverification)
+            {
+                <form @onsubmit="HandleSubmit">
+                    <h1>Se connecter</h1>
+                    <label for="username" style="left : 0">Utilisateur</label>
+
+                    <input class="log-input form-control input-lg" type="text" placeholder="Adresse mail ou téléphone" id="username" @bind-value="@User.Email">
+
+
+                    <label for="password">Mot de passe</label>
+
+
+                    <input class="log-input form-control input-lg" type="password" placeholder="Entrer votre mot de passe" id="password" @bind-value="@User.PasswordHash">
+
+                    <button type="submit" class="ghost">Se connecter</button>
+                </form>
+            }
+            else
+            {
+                
+                
+                   <div style="margin:30% 10px">
+                <h1>Se connecter</h1>
+                <RadzenText Style="color:red" TextStyle="TextStyle.Subtitle2" TagName="TagName.H5"> @ErrorMessage </RadzenText>
+                <RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.H3"> SecurityCode </RadzenText>
+
+                <RadzenSecurityCode @bind-Value=@valueBind Count="6" Gap="0.5" />
+                 <p @onclick="HandleSubmit" style="cursor: pointer;color:darkslategrey">send again code </p>
+                <button type="button" @onclick="sendcode" class="ghost">envoyer code</button>
+                   </div>
+                
+                
+            }
+        </div>
+
+        <div class="overlay-container">
+            <div class="overlay">
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+
+@* <div class="background">
+    <form class="form-background" @onsubmit="HandleSubmit">
+        
+        <div class="form-header">
+        <img src="./logo.png" width="100px" height="100px"> @*logo
+        </div>
+
+
+        <div style="margin:0 10%">
+        <label for="username">Username</label>
+        <div>
+                <input class="log-input form-control input-lg" type="text" placeholder="Email address or Phone number" id="username" @bind-value="@User.Email">
+        </div>
+
+        <label for="password">Password</label>
+
+        <div>
+                <input class="log-input form-control input-lg" type="password" placeholder="Password" id="password" @bind-value="@User.PasswordHash">
+        </div>
+
+
+            <button class="btn log-button" data-dismiss="modal" aria-hidden="true">Log In</button>
+        </div>
+
+    </form>
+
+</div> *@
+
+
+@code {
+    private UserDTO User { get; set; } = new UserDTO();
+    private bool IsLoading { get; set; }
+    private string ErrorMessage { get; set; } = string.Empty;
+    bool showverification= false;
+    string valueBind = string.Empty;
+    string respone= string.Empty;
+    private async Task HandleSubmit()
+    {
+        IsLoading = true;
+
+
+
+        respone = await _service.LoginUser(User);
+        if (respone == "need verification code")
+        {
+            showverification = true;
+        }
+        else if (respone is not null)
+        {
+            await LocalStorage.SetItemAsync("token", respone);
+
+            await AuthStateProvider.GetAuthenticationStateAsync();
+            // _nav.NavigateTo("/", forceLoad: true);
+        }
+
+
+
+        IsLoading = false;
+    }
+    private async Task sendcode()
+    {
+        respone= await _service.SendCodeVerification(valueBind);
+        if (respone is not null)
+        {
+            await LocalStorage.SetItemAsync("token", respone);
+            await AuthStateProvider.GetAuthenticationStateAsync();
+        }else
+        {
+            ErrorMessage = "Code incorrect try again";
+        }
+    }
+}

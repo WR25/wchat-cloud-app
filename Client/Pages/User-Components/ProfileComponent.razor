@@ -1,0 +1,86 @@
+﻿@page "/yourprofile"
+@inject IProfileService _profileService
+@inject IAuthService _authService
+
+@if (islouding)
+{
+    <div class="d-flex justify-content-center align-items-center">
+        <RadzenProgressBarCircular ProgressBarStyle="ProgressBarStyle.Success" Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+    </div>
+}
+else
+{
+    <RadzenRow Gap="1.5rem">
+        <RadzenColumn>
+            <RadzenFieldset Text="ddetail de votre Profile">
+                <RadzenStack Gap="1rem">
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Prénom" Component="CardId" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenTextBox Style="width: 100%;"  Value="@user.FirstName" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Nom" Component="CardNr" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenTextBox Style="width: 100%;"  Value="@user.LastName" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Email" Component="ExpiryDate" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenTextBox Style="width: 100%;"  Value="@user.Email" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Numero telephone" Component="ExpiryDate" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenTextBox Style="width: 100%;"  Value="@user.Phone" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Mode de pass" Component="CardHolder" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenPassword Style="width: 100%;"  Value="@user.Password" />
+                        </RadzenColumn>
+
+                    </RadzenRow>
+                    <RadzenRow AlignItems="AlignItems.Center">
+                        <RadzenColumn Size="12" SizeMD="4">
+                            <RadzenLabel Text="Role" Component="ExpiryDate" />
+                        </RadzenColumn>
+                        <RadzenColumn Size="12" SizeMD="8">
+                            <RadzenLabel Text="@user.Role" Component="ExpiryDate" />
+                        </RadzenColumn>
+                    </RadzenRow>
+                </RadzenStack>
+            </RadzenFieldset>
+            <RadzenButton ButtonStyle="ButtonStyle.Primary" Text="Modifer" Click="@(()=>_profileService.UpdateProfile(user))" />
+        </RadzenColumn>
+    </RadzenRow>
+    <div class="mt-3">
+        <h3 class="m-3">historique de connexion</h3>
+         <ListAdressIPComponnet User="user" /> 
+    </div>
+}
+
+@code {
+    bool islouding= true;
+    User user = new User();
+    protected override async Task OnInitializedAsync()
+    {
+        user = await _profileService.GetProfile( int.Parse(await _authService.GetId()));
+        islouding = false;
+    }
+
+}

@@ -1,0 +1,251 @@
+﻿@page "/UserManager"
+@inject IUserService _service
+@inject NavigationManager _nav
+@inject DialogService _DialogService
+@inject IAuthService _auth
+@inject TooltipService tooltipService
+@attribute [Authorize]
+
+<div class="background">
+
+
+    <AuthorizeView Roles="isAdmin">
+
+        @*admin*@
+
+        <Authorized>
+
+            <div style="margin-bottom:2%; display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="color:#2F4F4F;font-weight:bold;">Liste des utilisateurs</h2>
+                <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="person_add" Text=" Ajouter un nouveau utilisateur" Click=@(() => ShowInlineDialog()) Style="background-color:mediumseagreen;" />
+            </div>
+
+            @* <RadzenDataGrid Data="@employees" AllowFiltering=false TItem="User" ColumnWidth="150px" AllowColumnPicking="false" GridLines="Radzen.DataGridGridLines.Vertical"> *@
+            <div style="display: flex; align-items: center; margin-bottom: 16px">
+
+                <div style="white-space:nowrap; margin-right: 16px">Chercher par</div>
+                <RadzenDropDown @bind-Value="@logicalFilterOperator"
+                                TextProperty="Text"
+                                ValueProperty="Value"
+                                Change=@(args => grid.Reload())
+                                Data="@(Enum.GetValues(typeof(LogicalFilterOperator)).Cast<LogicalFilterOperator>().Select(t => new { Text = TranslateLogicalOperator(t), Value = t }))"
+                                title="Prénom et/ou Nom et/ou Email">
+                </RadzenDropDown>
+
+
+                @* <div style="white-space:nowrap; margin-left: 16px;margin-right: 16px">Filter case sensitivity:</div>
+                <RadzenDropDown @bind-Value="@filterCaseSensitivity" TextProperty="Text" ValueProperty="Value" Change=@(args => grid.Reload())
+                Data="@(Enum.GetValues(typeof(FilterCaseSensitivity)).Cast<FilterCaseSensitivity>().Select(t => new { Text = $"{t}", Value = t }))" /> *@
+
+
+            </div>
+
+            <RadzenDataGrid @ref=grid AllowFiltering="true" AllowColumnResize="true"
+                            FilterMode="FilterMode.Simple" PageSize="10" AllowPaging="true" AllowSorting="true" Data="@employees"
+                            FilterCaseSensitivity="@filterCaseSensitivity" LogicalFilterOperator="@logicalFilterOperator" ColumnWidth="200px" GridLines="Radzen.DataGridGridLines.Vertical">
+                <Columns>
+                    <RadzenDataGridColumn TItem="User" Filterable="false" Property="Id" Title="ID" Width="50px" />
+                    <RadzenDataGridColumn TItem="User" Title="Photo" Sortable="false" Width="80px" Pickable="false">
+                        <Template Context="data">
+                            <RadzenGravatar Email="@data.Email" />
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="User" Property="FirstName" Title="Prénom" Width="150px" />
+                    <RadzenDataGridColumn TItem="User" Property="LastName" Title="Nom" Width="150px" />
+
+                    <RadzenDataGridColumn TItem="User" Property="Email" Title="Email" Width="240px">
+                        <EditTemplate Context="data">
+                            <RadzenTextBox @bind-Value="data.Email" Style="width:100%"  form="no-auto-form" name="no-auto-email" />
+                        </EditTemplate>
+                    </RadzenDataGridColumn>
+
+
+                    <RadzenDataGridColumn TItem="User" Filterable="false" Property="Role" Width="120px" Title="Rôle">
+                        <Template Context="data">
+                            @if (data.Role == "isAdmin")
+                            {
+                                <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="Administrateur" class="me-1" Style="background-color:indianred;color:white;margin-bottom:4px;" />
+                            }
+                            else
+                            {
+                                <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="Utilisateur" class="me-1" Style="background-color:cornflowerblue ;color:white;margin-bottom:4px;" />
+                            }
+
+
+                        </Template>
+                    </RadzenDataGridColumn>
+
+
+                    <RadzenDataGridColumn TItem="User" Title="Membre de" Width="180px" Resizable="true">
+                        <Template Context="data">
+                            <div style="max-height: 200px; overflow-y: auto;">
+                                @*scrollable div*@
+                                @foreach (var team in data.Teams)
+                                {
+                                    <RadzenBadge MouseEnter="@(args => ShowTooltip(args, null, data.Teams))" BadgeStyle="BadgeStyle.Light" Text="@team.Name" class="me-1" Style="background-color:lightgrey; color:black; margin-bottom:4px;" />
+                                }
+                            </div>
+                        </Template>
+                    </RadzenDataGridColumn>
+
+
+
+                    <RadzenDataGridColumn TItem="User" Context="user" Filterable="false" Sortable="false" TextAlign="TextAlign.Right" Width="110px">
+                        <Template Context="user">
+                            <RadzenButton Icon="mode_edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@(args => ShowInlineDialog(user.Id))" @onclick:stopPropagation="true" Style="color:#FCDC5A;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Modifier"></RadzenButton>
+                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@(args => remove(user))" @onclick:stopPropagation="true" Style="color:indianred;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Supprimer"></RadzenButton>
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+
+        </Authorized>
+
+
+        @*user*@
+
+        <NotAuthorized>
+
+            <div style="margin-bottom:2%; display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="color:#2F4F4F;font-weight:bold;">Liste des utilisateurs</h2>
+            </div>
+            <div style="display: flex; align-items: center; margin-bottom: 16px">
+
+                <div style="white-space:nowrap; margin-right: 16px">Chercher par</div>
+                <RadzenDropDown @bind-Value="@logicalFilterOperator"
+                                TextProperty="Text"
+                                ValueProperty="Value"
+                                Change=@(args => grid.Reload())
+                                Data="@(Enum.GetValues(typeof(LogicalFilterOperator)).Cast<LogicalFilterOperator>().Select(t => new { Text = TranslateLogicalOperator(t), Value = t }))"
+                                title="Prénom et/ou Nom et/ou Email">
+                </RadzenDropDown>
+
+
+            </div>
+
+            <RadzenDataGrid @ref=grid AllowFiltering="true" AllowColumnResize="true"
+                            FilterMode="FilterMode.Simple" PageSize="10" AllowPaging="true" AllowSorting="true" Data="@employees"
+                            FilterCaseSensitivity="@filterCaseSensitivity" LogicalFilterOperator="@logicalFilterOperator" ColumnWidth="200px" GridLines="Radzen.DataGridGridLines.Vertical">
+                <Columns>
+                    <RadzenDataGridColumn TItem="User" Filterable="false" Property="Id" Title="Id" Width="50px" />
+                    <RadzenDataGridColumn TItem="User" Title="Photo" Sortable="false" Width="80px" Pickable="false">
+                        <Template Context="data">
+                            <RadzenGravatar Email="@data.Email" />
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="User" Property="FirstName" Title="Prénom" Width="150px" />
+                    <RadzenDataGridColumn TItem="User" Property="LastName" Title="Nom" Width="150px" />
+
+                    <RadzenDataGridColumn TItem="User" Property="Email" Title="Email" Width="240px">
+                        <EditTemplate Context="data">
+                            <RadzenTextBox @bind-Value="data.Email" Style="width:100%"  form="no-auto-form" name="no-auto-email" />
+                        </EditTemplate>
+                    </RadzenDataGridColumn>
+
+
+                    <RadzenDataGridColumn TItem="User" Filterable="false" Property="Role" Width="120px" Title="Rôle">
+                        <Template Context="data">
+                            @if (data.Role == "isAdmin")
+                            {
+                                <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="Administrateur" class="me-1" Style="background-color:indianred;color:white;margin-bottom:4px;" />
+                            }
+                            else
+                            {
+                                <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="Utilisateur" class="me-1" Style="background-color:cornflowerblue ;color:white;margin-bottom:4px;" />
+                            }
+
+
+                        </Template>
+                    </RadzenDataGridColumn>
+
+
+                    <RadzenDataGridColumn TItem="User" Title="Membre de" Width="180px" Resizable="true" Filterable="true">
+                        <Template Context="data">
+                            <div style="max-height: 200px; overflow-y: auto;">
+                                @*scrollable div*@
+                                @foreach (var team in data.Teams)
+                                {
+                                    <RadzenBadge MouseEnter="@(args => ShowTooltip(args, null, data.Teams))" BadgeStyle="BadgeStyle.Light" Text="@team.Name" class="me-1" Style="background-color:lightgrey; color:black; margin-bottom:4px;" />
+                                }
+                            </div>
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+
+        </NotAuthorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    bool EmployeeIDVisible = false;
+    RadzenDataGrid<User> grid;
+    IEnumerable<User> employees;
+    LogicalFilterOperator logicalFilterOperator = LogicalFilterOperator.And;
+    FilterCaseSensitivity filterCaseSensitivity = FilterCaseSensitivity.CaseInsensitive;
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await fetchdata();
+    }
+
+    void PickedColumnsChanged(DataGridPickedColumnsChangedEventArgs<User> args)
+    {
+    }
+    public async Task fetchdata()
+    {
+        await _service.GetUsers();
+        employees = _service.Users;
+    }
+
+
+
+    async Task remove(User user)
+    {
+        var result = await _DialogService.Confirm("Êtes-vous sûr?", "Supprimer l'utilisateur", new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
+
+        // Proceed only if the result is true
+        if (result == true)
+        {
+            await _service.removeUser(user);
+            await _service.GetUsers();
+            employees = _service.Users;
+        }
+    }
+
+
+    void ShowTooltip(ElementReference elementReference, TooltipOptions? options = null, List<Team>? teams = null) => tooltipService.Open(elementReference, teams != null ? string.Join(", ", teams.Select(x => x.Name)) : "", options);
+    async Task ShowInlineDialog(int id = 0)
+    {
+        string dialogTitle = id == 0 ? "Nouveau Utilisateur" : "Modifier Utilisateur";
+        var result = await _DialogService.OpenAsync(dialogTitle, ds =>
+    @<RadzenStack Gap="1.5rem" Style="background-color: transparent">
+        @if (id == 0)
+    {
+        <AddUser />
+    }
+    else
+    {
+        <AddUser Id="id" />
+    }
+    </RadzenStack>);
+    }
+
+
+
+    // Method to translate logical filter operator values to French
+    string TranslateLogicalOperator(LogicalFilterOperator op)
+    {
+        switch (op)
+        {
+            case LogicalFilterOperator.And:
+                return "et";
+            case LogicalFilterOperator.Or:
+                return "ou";
+            default:
+                return op.ToString(); // Return default value if translation not found
+        }
+    }
+
+
+}

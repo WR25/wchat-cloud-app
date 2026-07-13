@@ -1,0 +1,91 @@
+﻿@page "/counter"
+@inject NavigationManager _nav
+@implements IAsyncDisposable
+
+<PageTitle>Signal Chat</PageTitle>
+<h3>SignalR Chat</h3>
+
+@if (!isconnected)
+{
+    <div class="input-group">
+        <input @bind="username" class="form-control" />
+        <button class="btn btn-primary form-control-append" @onclick="Connect">Connect</button>
+    </div>
+}
+else
+{
+    <textarea style="width:100%;height:500px" @ref="TextArearef">
+        @messages
+        </textarea>
+    <div class="input-group">
+        <input @bind-value="message" @bind-value:event="oninput" @onkeyup="handleInput" class="form-control" />
+        <button class="btn btn-primary form-group-append" @onclick="send" disabled="@(!isconnected)">Send</button>
+        <button class="btn btn-primary form-group-append" @onclick="send1" disabled="@(!isconnected)">Send</button>
+    </div>
+}
+
+@code {
+    public HubConnection? hubConnection;
+    string messages = string.Empty;
+    string username = string.Empty;
+    string message = string.Empty;
+    ElementReference TextArearef;
+
+    private async Task Connect()
+    {
+        hubConnection = new HubConnectionBuilder().WithUrl(_nav.ToAbsoluteUri("/chat?username=" + username)).Build();
+        hubConnection.On<string, string>("ReiveMessagegg", (user, message) =>
+        {
+            
+                var msg = $"{(string.IsNullOrEmpty(user) ? "" : user + ": ")}{message}";
+                messages += msg + "\n";
+            
+            StateHasChanged();
+        });
+        hubConnection.On<string, string>("ReiveMessagegg1", (user, message) =>
+        {
+            if(user==username){
+            var msg = $"{(string.IsNullOrEmpty(user) ? "" : user + ": ")}{message}";
+            messages += msg + "\n";
+            }
+            StateHasChanged();
+        });
+
+        await hubConnection.StartAsync();
+    }
+
+    private async Task send()
+    {
+        if (hubConnection != null)
+        {
+            await hubConnection.SendAsync("SendMessage", username, message);
+            message = string.Empty;
+        }
+    }
+    private async Task send1()
+    {
+        if (hubConnection != null)
+        {
+            await hubConnection.SendAsync("SendMessage2", username, message);
+            message = string.Empty;
+        }
+    }
+
+    public bool isconnected => hubConnection?.State == HubConnectionState.Connected;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (hubConnection != null)
+        {
+            await hubConnection.DisposeAsync();
+        }
+    }
+
+    private async Task handleInput(KeyboardEventArgs args)
+    {
+        if (args.Key.Equals("Enter"))
+        {
+            await send();
+        }
+    }
+}

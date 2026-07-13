@@ -1,0 +1,66 @@
+﻿@inject DialogService DialogService
+@inject IAppointmentService _AppointmentService
+@inject IAuthService _authService
+<RadzenTemplateForm TItem="Appointment" Data="@model" Submit=@OnSubmit>
+    <div class="row" style="margin-bottom: 16px">
+        <div class="col-md-3">
+            <RadzenLabel Text="Tâche" />
+        </div>
+        <div class="col">
+            <RadzenTextBox @bind-Value="@model.Text" Name="Text" />
+            <RadzenRequiredValidator Text="Le titre est obligatoire" Component="Text" />
+        </div>
+    </div>
+    <div class="row" style="margin-bottom: 16px">
+        <div class="col-md-3">
+            <RadzenLabel Text="Début" />
+        </div>
+        <div class="col">
+            <RadzenDatePicker @bind-Value="@model.Start" Name="Start" ShowTime="true" />
+            <RadzenRequiredValidator Text="Le début est obligatoire" Component="Start" />
+        </div>
+    </div>
+    <div class="row" style="margin-bottom: 16px">
+        <div class="col-md-3">
+            <RadzenLabel Text="Fin" />
+        </div>
+        <div class="col">
+            <RadzenDatePicker Name="End" @bind-Value="@model.End" ShowTime="true" />
+            <RadzenRequiredValidator Component="End" Text="La fin est obligatoire" />
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-3"></div>
+        <div class="col">
+            <RadzenButton Click="@(()=>OnSubmit())" Text="Enregistrer" />
+            <RadzenButton ButtonStyle="ButtonStyle.Warning" Click="@(()=>Delete())" Text="delete" />
+            
+        </div>
+    </div>
+</RadzenTemplateForm>
+@code {
+    [Parameter]
+    public Appointment Appointment { get; set; }
+
+    Appointment model = new Appointment();
+
+    protected override void OnParametersSet()
+    {
+        model = Appointment;
+    }
+
+    async Task OnSubmit()
+    {
+        Console.WriteLine(Appointment.Id);
+        await _AppointmentService.UpdateAppointment(model);
+        DialogService.Close(model);
+    }
+    async Task Delete()
+    {
+        await _AppointmentService.DeleteAppointment(model.Id);
+    }
+    async Task Update()
+    {
+        await _AppointmentService.UpdateAppointment(model);
+    }
+}

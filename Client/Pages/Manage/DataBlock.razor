@@ -1,0 +1,130 @@
+﻿@page "/BLockData"
+
+
+@inject IBlockService _service
+@inject NavigationManager _nav
+
+
+
+
+
+@if (Loading != true)
+{
+ <div class="background">
+    @* <RadzenButton Click=@(args => _nav.NavigateTo("/Addcontact")) Text="Secondary" ButtonStyle="ButtonStyle.Secondary" /> *@
+    <div style="margin-bottom:2%; display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="color:#2F4F4F;font-weight:bold;">Liste des contacts bloqués</h2>
+    </div>
+    <RadzenDataGrid @ref="grid" AllowFiltering="false" ColumnWidth="150px" AllowColumnPicking="false" GridLines="Radzen.DataGridGridLines.Vertical" PageSize="3" AllowSorting="false"
+                    Data="@Blocks" TItem="Block">
+        @* <Template Context="contact">
+            <RadzenCard Style="margin-bottom:20px">
+                Project ID:
+                <b>@contact.IdProject</b>
+            </RadzenCard>
+            @if (contact.Phones != null)
+            {
+                <RadzenTabs>
+                    <Tabs>
+                        <RadzenTabsItem Text="Phone Number">
+                            <RadzenDataGrid AllowFiltering="true" AllowPaging="true" AllowSorting="true" Data="@contact.Phones" TItem="Phone">
+                                <Columns>
+                                    <RadzenDataGridColumn TItem="Phone" Property="Numberphone" Title="Phone Number" />
+
+                                </Columns>
+                            </RadzenDataGrid>
+                        </RadzenTabsItem>
+
+                    </Tabs>
+                </RadzenTabs>
+            }
+        </Template> *@
+        <Columns>
+            <RadzenDataGridColumn TItem="Block" Property="Id" Title="Contact ID" Width="120px" />
+            <RadzenDataGridColumn TItem="Block" Property="PhoneNumber" Title="Numéro de téléphone" Width="200px" />
+
+                <RadzenDataGridColumn TItem="Block" Property="Excuse" Title="Justification" FormatString="{0:d}" Width="140px" />
+                <RadzenDataGridColumn TItem="Block" Property="User" Title="Par :" FormatString="{0:d}" Width="140px">
+                    <Template Context="block">
+                        <RadzenText Text="@(block?.User.FirstName +" "+block?.User.LastName)" />
+                    </Template>
+                </RadzenDataGridColumn>
+                
+            <RadzenDataGridColumn TItem="Block" Context="block" Filterable="false" Sortable="false" TextAlign="TextAlign.Right" Width="56px">
+                <Template Context="block">
+                        <RadzenButton Icon="lock_open" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@(args=>_service.DeblcokNumber(block.PhoneNumber))" @onclick:stopPropagation="true" Style="color:indianred;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Débloquer"></RadzenButton>
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+
+</div>
+}
+else
+{
+    <RadzenStack AlignItems="AlignItems.Center" Class="rz-m-12" Gap="2rem">
+        <RadzenProgressBarCircular Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+
+    </RadzenStack>
+}
+@code {
+
+    IEnumerable<Block> Blocks;
+    RadzenDataGrid<Block> grid;
+    public bool Loading { get; set; } = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        
+
+        await _service.GetListBlcok();
+        Blocks=_service.Blocks;
+
+        Loading = false;
+    }
+
+
+    async Task deblock(Block block)
+    {
+       await _service.DeblcokNumber(block.PhoneNumber);
+        Blocks = _service.Blocks;
+    }
+    // void RowExpand(Contact gg)
+    // {
+    //     if (gg.Phones == null)
+    //     {
+    //         // order.OrderDetails = dbContext.OrderDetails.Include("Product").Where(o => o.OrderID == order.OrderID).ToList();
+    //         gg.Phones = _contactservice.Contacts.FirstOrDefault(gg).Phones;
+    //     }
+
+    // }
+
+    // async Task Blockcontact(Contact contact)
+    // {
+    //     var block = new BlockDTO { ContactId = contact.Id };
+    //     await _contactservice.BlockContact(block);
+    // }
+
+    // protected override async Task OnAfterRenderAsync(bool firstRender)
+    // {
+    //     base.OnAfterRender(firstRender);
+
+    //     if (firstRender)
+    //     {
+    //         await grid.ExpandRow(Contacts.FirstOrDefault());
+    //     }
+    // }
+
+    // async Task ShowInlineDialog(int id = 0)
+    // {
+
+    //     var result = await _DialogService.OpenAsync("add user", ds =>
+    // @<RadzenStack Gap="1.5rem">
+    //     @if(id==0){
+    //     <AddContact />
+    // }else{
+    //     <AddContact Id="id" />
+    // }
+    // </RadzenStack>);
+    // }
+}

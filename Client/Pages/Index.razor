@@ -1,0 +1,18 @@
+﻿@attribute [Authorize]
+@inject AuthenticationStateProvider AuthStateProvider
+@page "/"
+@inject NavigationManager NavigationManager
+@attribute [Authorize]
+
+<div class="container">
+    <AuthorizeView Roles="isAdmin">
+        <Authorized>
+            <WhatsappCloudApp.Client.Pages.Admin.AdminComponent />
+        </Authorized>
+        
+            
+        
+    </AuthorizeView>
+     <IdexAppointment index="true" /> 
+</div>
+

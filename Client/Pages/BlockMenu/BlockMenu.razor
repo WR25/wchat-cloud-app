@@ -1,0 +1,18 @@
+﻿@page "/blocked"
+@inject NavigationManager _nav
+@inject IAuthService authService
+@attribute [Authorize]
+
+
+<div class="container" style="width:100%">
+
+    <WhatsappCloudApp.Client.Pages.Manage.DataBlock />
+
+</div>
+
+@code {
+    async Task logout()
+    {
+        _nav.NavigateTo("/");
+    }
+}

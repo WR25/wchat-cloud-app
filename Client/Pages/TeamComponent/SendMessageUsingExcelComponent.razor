@@ -1,0 +1,312 @@
+﻿@page "/MessageExcel"
+@page "/MessageExcel/{conversationto}"
+@using Contact=WhatsappCloudApp.Shared.Contact
+@using System.Text.Json
+@using static WhatsappCloudApp.Shared.WhatsappTemplateRecord;
+@inject NavigationManager _nav
+@inject IAuthService _authService
+@inject DialogService DialogService
+@attribute [Authorize]
+
+
+
+
+
+<RadzenCard Class="rz-my-12 rz-mx-auto" Style="width: 60wv">
+
+    <RadzenRow Style="margin-bottom:5px">
+        <RadzenColumn>
+            <RadzenRow>
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-2 rz-my-0">Télécharger Excel</RadzenText>
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="4">
+                    <a href="/generateExcel" target="_blank"><RadzenButton class="rz-border-radius-6" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Medium">Télécharger</RadzenButton></a>
+                </RadzenColumn>
+            </RadzenRow>
+        </RadzenColumn>
+        <RadzenColumn>
+            <RadzenRow>
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenText TextStyle="TextStyle.Overline" class="rz-display-flex rz-mt-4 rz-mb-0">Importer un fichier Excel</RadzenText>
+
+                </RadzenColumn>
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenUpload class="rz-border-radius-6" Url="excelfoundcontact" Style="margin-bottom:5px" Complete=OnCompleteContact InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "select file" }})" ChooseText="Choisir" />
+
+                </RadzenColumn>
+            </RadzenRow>
+        </RadzenColumn>
+    </RadzenRow>
+
+
+
+    <RadzenDataGrid @ref="grid" AllowFiltering="true" AllowPaging="true" PageSize="3" AllowSorting="true"
+                    Data="@contacts" TItem="Contact">
+        <Template Context="contact">
+            <RadzenCard Style="margin-bottom:20px">
+                Project ID:
+                <b>@contact.IdProject</b>
+            </RadzenCard>
+            @if (contact.Phones != null)
+            {
+                <RadzenTabs>
+                    <Tabs>
+                        <RadzenTabsItem Text="Phone Number">
+                            <RadzenDataGrid AllowFiltering="true" AllowPaging="true" AllowSorting="true" Data="@contact.Phones" TItem="Phone">
+                                <Columns>
+                                    <RadzenDataGridColumn TItem="Phone" Property="Numberphone" Title="Phone Number" />
+
+                                </Columns>
+                            </RadzenDataGrid>
+                        </RadzenTabsItem>
+
+                    </Tabs>
+                </RadzenTabs>
+            }
+        </Template>
+        <Columns>
+            <RadzenDataGridColumn TItem="Contact" Property="Id" Title="ID du contact" Width="120px" />
+            <RadzenDataGridColumn TItem="Contact" Property="FirstName" Title="Prénom" Width="200px" />
+
+            <RadzenDataGridColumn TItem="Contact" Property="LastName" Title="Nom" FormatString="{0:d}" Width="140px" />
+            <RadzenDataGridColumn TItem="Contact" Property="Email" Title="Email" FormatString="{0:d}" Width="140px" />
+
+        </Columns>
+    </RadzenDataGrid>
+    <RadzenStack Style="margin:2rem" Gap="0.5rem" Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center">
+        <RadzenLabel Text="Passer à l'envoi du modèle" />
+        <RadzenSwitch @bind-Value="sendtemplate" />
+    </RadzenStack>
+    @if (!sendtemplate)
+    {
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0">
+            @if (iscompleted)
+            {
+                <i class="fas fa-check"></i>
+
+                <text>Importer</text>
+            }
+            <RadzenUpload Multiple=false ChooseText="" Url=@($"upload/{conversationto}") Style="color:black " Icon="upload" IconColor="black"
+                          Complete=@CompleteUpload Progress=@(args => OnProgress(args, "Upload with additional parameter"))
+                          class="rz-border-radius-6"
+                          InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", "select file" }})"></RadzenUpload>
+            <RadzenTextArea Change=@(args => OnChange(args, "TextBox")) class="w-100" aria-label="Default TextBox" />
+            <RadzenButton Variant="Variant.Text" Click=@(x=>Sendmessage()) Text="Envoyer" />
+        </RadzenStack>
+    }
+    else
+    {
+        <RadzenButton Variant="Variant.Text" Click=@(x=>Addparameter()) Text="Add Parametre" />
+        <RadzenStack Gap="0.5rem" Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center">
+
+
+            <input class="form-control" type="text" @bind="nametemplate" Placeholder="Enter Name Template" />
+            <input class="form-control" type="text" @bind="nameparametre" Placeholder="Enter Name Parametre" />
+           
+            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3">Selectionner le code</RadzenText>
+            <RadzenDropDown @bind-Value=codelangauge Data=@Codes Style=" max-width: 100px;" Name="DropDownBindValue" />
+            
+            <RadzenButton Variant="Variant.Text" Click=@(x=>Sendmessage()) Text="Envoyer" />
+            
+        </RadzenStack>
+        @foreach (var item in ParametreTemplate)
+        {
+            <p>@item</p>
+            
+        }
+    }
+
+
+</RadzenCard>
+@code {
+    RadzenDataGrid<Contact> grid;
+    string username;
+    int userid;
+    string codelangauge;
+    bool sendtemplate = false;
+    string nametemplate;
+    string nameparametre;
+    List<string>ParametreTemplate=new List<string>();
+
+    SendWhatsAppPayload whatsappTemplateRecord = new SendWhatsAppPayload();
+    [Inject]
+    protected AuthenticationStateProvider AuthenticationStateProvider { get; set; }
+
+    [Parameter]
+    public string conversationto { get; set; }
+    void OnChange(string value, string name)
+    {
+        message = value;
+    }
+    protected override async Task OnInitializedAsync()
+    {
+
+        // await Connect();
+        await ConnectUsers();
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        
+
+        if (user.Identity.IsAuthenticated)
+        {
+            username = user.Identity.Name;
+
+        }
+        else
+        {
+            // User is not authenticated, handle it accordingly
+        }
+    }
+    async Task Sendmessage()
+    {
+
+        if (sendtemplate)
+        {
+            whatsappTemplateRecord.Template = new WhatsappTemplateRecord.WhatsappTemplate { Code = codelangauge, Name = nametemplate,Params=ParametreTemplate};
+            await SendmessageTemplate();
+        }
+        else
+        {
+            if (ismediaid)
+            {
+                if (mediaResponeForWtp.mediaid is not null)
+                {
+
+                    mediaResponeForWtp.from = conversationto;
+
+                    mediaResponeForWtp.Caption = message;
+                    mediaResponeForWtp.UserId = int.Parse(await _authService.GetId());
+
+                    // await _servic.Sendmediatowtp(mediaResponeForWtp);
+
+
+                    await hubConnectionUsers.SendAsync("sendmediaexcel", contacts, mediaResponeForWtp);
+
+
+                }
+            }
+            else
+            {
+                ms = new Message { From = conversationto, Body = message, Type = "text", Timestamp = DateTime.Now.ToString() };
+                await hubConnectionUsers.SendAsync("sendmessageexcel", contacts, ms);
+            }
+        }
+
+
+
+
+        iscompleted = false;
+        DialogService.Close();
+    }
+
+
+
+    //upload
+    bool ismediaid = false;
+    bool iscompleted = false;
+    double progress;
+    bool showProgress;
+    bool showComplete;
+    string completionMessage;
+    bool cancelUpload = false;
+    MediaResponeForWtp mediaResponeForWtp = new MediaResponeForWtp();
+    async Task CompleteUpload(UploadCompleteEventArgs args)
+    {
+
+        try
+        {
+            if (!args.Cancelled)
+            {
+                //_notificationService.Notify(NotificationSeverity.Success, $"File uploaded successfully", $"File  has been uploaded successfully");
+                var gg = args.RawResponse;
+
+
+                mediaResponeForWtp = JsonSerializer.Deserialize<MediaResponeForWtp>(args.RawResponse);
+
+                if (mediaResponeForWtp.mediaid != null)
+                {
+                    ismediaid = true;
+                }
+            }
+            iscompleted = true;
+
+
+
+        }
+        catch (Exception ex)
+        {
+            // _notificationService.Notify(NotificationSeverity.Error, $"Error", $"Error uploading file");
+            // Console.WriteLine(ex.Message);
+
+        }
+
+
+    }
+
+    void TrackProgress(UploadProgressArgs args)
+    {
+
+    }
+
+    void CancelUpload()
+    {
+
+    }
+
+
+    public async Task sendmediamessage()
+    {
+        if (mediaResponeForWtp.mediaid is not null)
+        {
+
+            mediaResponeForWtp.from = conversationto;
+
+            mediaResponeForWtp.Caption = message;
+            mediaResponeForWtp.UserId = int.Parse(await _authService.GetId());
+
+            // await _servic.Sendmediatowtp(mediaResponeForWtp);
+
+
+
+
+        }
+        DialogService.Close();
+    }
+
+
+
+
+    int customParameter = 1;
+
+    void OnChange(UploadChangeEventArgs args, string name)
+    {
+
+        foreach (var file in args.Files)
+        {
+
+        }
+
+
+    }
+
+    void OnProgress(UploadProgressArgs args, string name)
+    {
+
+
+
+    }
+
+    void OnComplete(UploadCompleteEventArgs args)
+    {
+
+    }
+
+    void Addparameter()
+    {
+        
+        if(!string.IsNullOrEmpty(nameparametre))
+        ParametreTemplate.Add(nameparametre);
+        nameparametre = string.Empty;
+    }
+}

@@ -1,0 +1,240 @@
+﻿@page "/DataContact"
+@using WhatsappCloudApp.Shared
+@inject IContactService _contactservice
+@inject IPhoneService _phoneservice
+@inject NavigationManager _nav
+@inject DialogService _DialogService
+@inject ITeamService _service
+
+
+<div class="@cssname">
+
+    <div style="margin-bottom:2%; display: flex; justify-content: space-between; align-items: center;">
+        @if (contacts == null)
+        {
+            <h2 style="color:#2F4F4F;font-weight:bold;">Liste des contacts de tous les groupes</h2>
+            <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="person_add" Text="Ajouter un nouveau contact" Click=@(() => ShowInlineDialog()) Style="background-color:mediumseagreen;" />
+        }
+    </div>
+
+    @if (Loading != true)
+    {
+        <div style="display: flex; margin-bottom: 16px">
+            @if (idTeam != null && contacts != null)
+            {
+                <RadzenCard style="display: flex;width:100%; justify-content: space-between">
+                    <div>
+                        <RadzenCheckBox @bind-Value="@showall" Name="multiple" Change="@(async (bool args) => await HandleCheckBoxChange(args))" />
+                        <RadzenLabel Text="Afficher tous les contacts" Component="CheckBox1" title="Les contacts de ce groupe et les autres groupes"/>
+                    </div>
+                    <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="person_add" Text=" Ajouter un nouveau contact" Click=@(() => ShowInlineDialog()) Style="background-color:mediumseagreen;" />
+                </RadzenCard>
+            }
+        </div>
+
+        @* <div style="display: flex; align-items: center; margin-bottom: 16px">
+            <div style="white-space:nowrap; margin-right: 16px">Logical filter operator:</div>
+            <RadzenDropDown @bind-Value="@logicalFilterOperator" TextProperty="Text" ValueProperty="Value" Change=@(args => grid.Reload())
+                            Data="@(Enum.GetValues(typeof(LogicalFilterOperator)).Cast<LogicalFilterOperator>().Select(t => new { Text = $"{t}", Value = t }))" />
+            <div style="white-space:nowrap; margin-left: 16px;margin-right: 16px">Filter case sensitivity:</div>
+            <RadzenDropDown @bind-Value="@filterCaseSensitivity" TextProperty="Text" ValueProperty="Value" Change=@(args => grid.Reload())
+                            Data="@(Enum.GetValues(typeof(FilterCaseSensitivity)).Cast<FilterCaseSensitivity>().Select(t => new { Text = $"{t}", Value = t }))" />
+        </div> *@
+
+
+        <div style="display: flex; align-items: center; margin-bottom: 16px">
+
+            <div style="white-space:nowrap; margin-right: 16px">Chercher par</div>
+            <RadzenDropDown @bind-Value="@logicalFilterOperator"
+                            TextProperty="Text"
+                            ValueProperty="Value"
+                            Change=@(args => grid.Reload())
+                            Data="@(Enum.GetValues(typeof(LogicalFilterOperator)).Cast<LogicalFilterOperator>().Select(t => new { Text = TranslateLogicalOperator(t), Value = t }))"
+                            title="Prénom et/ou Nom et/ou Email">
+            </RadzenDropDown>
+
+
+            @* <div style="white-space:nowrap; margin-left: 16px;margin-right: 16px">Filter case sensitivity:</div>
+        <RadzenDropDown @bind-Value="@filterCaseSensitivity" TextProperty="Text" ValueProperty="Value" Change=@(args => grid.Reload())
+        Data="@(Enum.GetValues(typeof(FilterCaseSensitivity)).Cast<FilterCaseSensitivity>().Select(t => new { Text = $"{t}", Value = t }))" /> *@
+
+
+        </div>
+        <RadzenDataGrid @ref="grid" AllowFiltering="true" AllowPaging="true" PageSize="@sizepage" AllowSorting="true"
+                        Data="@Contacts" TItem="Contact" FilterMode="FilterMode.Simple" FilterCaseSensitivity="@filterCaseSensitivity" LogicalFilterOperator="@logicalFilterOperator" GridLines="Radzen.DataGridGridLines.Vertical">
+            <Template Context="contact">
+
+                @if (contact.Phones != null)
+                {
+                    <RadzenTabs>
+                        <Tabs>
+
+                            <RadzenDataGrid AllowFiltering="true" AllowPaging="true" AllowSorting="true" Data="@contact.Phones" TItem="Phone">
+                                <Columns>
+                                    <RadzenDataGridColumn TItem="Phone" Property="Numberphone" Title="Numéros de téléphone" />
+
+                                </Columns>
+                            </RadzenDataGrid>
+
+
+                        </Tabs>
+                    </RadzenTabs>
+                }
+            </Template>
+            <Columns>
+                <RadzenDataGridColumn TItem="Contact" Property="Id" Filterable="false" Title="Id" Width="70px" />
+                <RadzenDataGridColumn TItem="Contact" Property="FirstName" Title="Prénom" Width="150px" />
+                <RadzenDataGridColumn TItem="Contact" Property="LastName" Title="Nom" FormatString="{0:d}" Width="150px" />
+                <RadzenDataGridColumn TItem="Contact" Property="Email" Title="Email" FormatString="{0:d}" Width="230px" />
+                @if (contacts == null)
+                {
+                    <RadzenDataGridColumn TItem="Contact" Context="contact" Filterable="false" Sortable="false" Width="100px" Title="Groupe">
+                        <Template Context="contact">
+                            <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" Style="margin:0;padding:0;">
+                                @foreach (var c in contact.Teams)
+                                {
+                                    <RadzenBadge BadgeStyle="BadgeStyle.Secondary" Text="@c.Name" Style="background-color:lightgoldenrodyellow; color:black; margin-bottom:4px;" />
+                                }
+                            </RadzenStack>
+                        </Template>
+                    </RadzenDataGridColumn>
+                }
+                <RadzenDataGridColumn TItem="Contact" Context="contact" Filterable="false" Sortable="false" TextAlign="TextAlign.Right" Width="90px">
+                    <Template Context="contacttt">
+                        <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" class="rz-border-radius-6" Click="@(async args => await ShowInlineDialog(contacttt.Id))" @onclick:stopPropagation="true" Style="color:#FCDC5A;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Modifier" />
+                        <RadzenButton ButtonStyle="ButtonStyle.Warning" Variant="Variant.Flat" Size="ButtonSize.Medium" class="rz-border-radius-6" Click="@(async args => await deleteContact(contacttt.Id))" @onclick:stopPropagation="true" Icon="delete" Style="color:indianred;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Supprimer"></RadzenButton>
+                        
+
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    }
+    else
+    {
+        <RadzenStack AlignItems="AlignItems.Center" Class="rz-m-12" Gap="2rem">
+            <RadzenProgressBarCircular Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+        </RadzenStack>
+    }
+
+</div>
+
+@code {
+    [Parameter]
+    public List<Contact> contacts { get; set; } = null;
+    int sizepage = 10;
+    [Parameter]
+    public int idTeam { get; set; }
+    public string cssname => contacts != null ? "" : "background";
+    LogicalFilterOperator logicalFilterOperator = LogicalFilterOperator.And;
+    FilterCaseSensitivity filterCaseSensitivity = FilterCaseSensitivity.CaseInsensitive;
+    IEnumerable<Contact> Contacts = new List<Contact>();
+    IEnumerable<Team> Teams = new List<Team>(); // Define Teams variable
+    RadzenDataGrid<Contact> grid;
+    public bool Loading { get; set; } = true;
+    public bool showall = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (contacts != null)
+        {
+            fetchdatafromparametre();
+            Loading = false;
+        }
+        else
+        {
+            await fetchAlldata();
+            Loading = false;
+        }
+
+        await fetchdata();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (contacts != null)
+        {
+            sizepage = 4;
+            fetchdatafromparametre();
+            Loading = false;
+        }
+    }
+
+    async Task deleteContact(int id)
+    {
+        var result = await _DialogService.Confirm("Are you sure?", "MyTitle", new ConfirmOptions() { OkButtonText = "Yes", CancelButtonText = "No" });
+        if(result == false)
+        {
+            return;
+        }
+        await _contactservice.DeleteContact(id);
+        Contacts = _contactservice.Contacts;
+    }
+
+    async Task ShowInlineDialog(int id = 0)
+    {
+        var result = await _DialogService.OpenAsync("Add Contact", ds =>
+    @<RadzenStack Gap="1.5rem" Style="background-color: transparent">
+        <AddContact Id="id" Idteam="idTeam" />
+    </RadzenStack>
+    );
+    }
+    async Task ShowBlock(int id = 0)
+    {
+        var result = await _DialogService.OpenAsync("Block Contact", ds =>
+    @<RadzenStack Gap="1.5rem" Style="background-color: transparent">
+        
+    </RadzenStack>
+        );
+    }
+
+
+    async Task HandleCheckBoxChange(bool value)
+    {
+        showall = value;
+        if (showall)
+        {
+            await fetchAlldata();
+        }
+        else
+        {
+            fetchdatafromparametre();
+        }
+    }
+
+    async Task fetchAlldata()
+    {
+        await _contactservice.GetContactsAsync();
+        Contacts = _contactservice.Contacts;
+    }
+
+    void fetchdatafromparametre()
+    {
+        Contacts = contacts;
+    }
+
+    public async Task fetchdata()
+    {
+        
+            // await _service.GetTeamsAsync();
+            // Teams = _service.Teams;
+       
+
+    }
+
+
+    // Method to translate logical filter operator values to French
+    string TranslateLogicalOperator(LogicalFilterOperator op)
+    {
+        switch (op)
+        {
+            case LogicalFilterOperator.And:
+                return "et";
+            case LogicalFilterOperator.Or:
+                return "ou";
+            default:
+                return op.ToString(); // Return default value if translation not found
+        }
+    }
+}

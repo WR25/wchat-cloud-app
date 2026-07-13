@@ -1,0 +1,257 @@
+﻿@page "/TeamManager"
+@inject ITeamService _service
+@inject NavigationManager _nav
+@inject DialogService _DialogService
+@inject IAuthService _auth
+@attribute [Authorize]
+@inject TooltipService TooltipService
+
+
+<div class="background">
+
+    <AuthorizeView Roles="isAdmin">
+        <Authorized>
+
+            
+    <div style="margin-bottom:2%; display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="color:#2F4F4F;font-weight:bold;">Liste des groupes</h2>
+        <RadzenButton ButtonStyle="ButtonStyle.Success" Icon="group_add" Text=" Ajouter un nouveau groupe" Click=@(x => ShowInlineDialog()) Style="background-color:mediumseagreen;" />
+    </div>
+
+    @if (Teams != null)
+    {
+
+        <div class="team-container" style="display: flex; flex-wrap: wrap; gap: 1rem;">
+            @foreach (var team in Teams)
+            {
+                <RadzenCard 
+                    Style="flex: 1 1 calc(33.333% - 1rem); box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px; margin: 0.3rem; border-radius: 8px;background-color:white;width=20vh;padding:0 0 15px 0;">
+
+                    <div style="padding: 1rem 15px; display: flex; align-items: center; justify-content: space-between; border-radius: 8px; background-color: white;">
+                        <h3 style="color:#2F4F4F; font-weight:bold; margin-left: 5px;">@team.Name</h3>
+                        <div style="display: flex; gap: 0.5rem;">
+
+                                   <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@(async args => await ShowInlineDialog(team.Id))" Style="color:#FCDC5A;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Modifier"></RadzenButton>
+                                        <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@(async args => await deleteTeam(team.Id))" Style="color:indianred;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Supprimer"></RadzenButton>
+                                    
+                                     <RadzenButton Icon="smart_toy" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@(async ()=>await showbotlist(team))" Style="color:cornflowerblue;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Chatbot"></RadzenButton>
+ 
+
+                                    <RadzenButton @ref="radzenButton" Icon="info" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@(args => ShowDescription(team.Description))" Style="color:mediumseagreen;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Description"></RadzenButton>
+                                    <RadzenButton Icon="open_in_new" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" Click=@(()=>_nav.NavigateTo("/IndexTeam/"+team.Id)) Style="color:#3D6666;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Ouvrir"></RadzenButton>
+
+                                   
+                        </div>
+                    </div>
+
+                    <div style="margin:0 15px 5px 15px;">
+                        <RadzenBadge BadgeStyle="BadgeStyle.Light" Text=@($"Numéro de téléphone : {team.PhoneNumber} ") class="me-1" Style="color :#2F4F4F;background-color:white;margin-bottom:4px;" />
+                        <br />
+                        <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="Membres du groupe" class="me-1" Style="background-color:cadetblue;color:white;margin-bottom:8px;" />
+                        <RadzenDataGrid Data="@team.Users" AllowVirtualization="false" Style="height:400px;width:auto;border-radius:4px;margin-bottom:10px"
+                                        AllowFiltering="false" LogicalFilterOperator="LogicalFilterOperator.Or" AllowSorting="false" TItem="User" GridLines="Radzen.DataGridGridLines.Vertical">
+                            <Columns>
+                                <RadzenDataGridColumn TItem="User" Property="FirstName" Title="Prénom" Width="60px" />
+                                <RadzenDataGridColumn TItem="User" Property="LastName" Title="Nom" Width="60px" />
+                                <RadzenDataGridColumn TItem="User" Property="Email" Title="Email" Width="120px" />
+                            </Columns>
+                        </RadzenDataGrid>
+                    </div>
+
+                         
+
+                </RadzenCard>
+            }
+        </div>
+    }
+    else
+    {
+        <RadzenStack AlignItems="AlignItems.Center" Class="rz-m-12" Gap="2rem">
+            <RadzenProgressBarCircular Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+        </RadzenStack>
+    }
+
+        </Authorized>
+
+
+
+        <NotAuthorized>
+
+            
+    <div style="margin-bottom:2%; display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="color:#2F4F4F;font-weight:bold;">Mes groupes</h2>
+    </div>
+
+    @if (Teams != null)
+    {
+
+        <div class="team-container" style="display: flex; flex-wrap: wrap; gap: 1rem;">
+            @foreach (var team in Teams)
+            {
+                <RadzenCard Style="flex: 1 1 calc(33.333% - 1rem); box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px; margin: 0.3rem; border-radius: 8px;background-color:white;width=20vh;padding:0 0 15px 0;">
+
+                    <div style="padding: 1rem 15px; display: flex; align-items: center; justify-content: space-between; border-radius: 8px; background-color: white;">
+                        <h3 style="color:#2F4F4F; font-weight:bold; margin-left: 5px;">@team.Name</h3>
+                        <div style="display: flex; gap: 0.5rem;">
+
+                                    <RadzenButton @ref="radzenButton" Icon="info" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" Click="@(args => ShowDescription(team.Description))" Style="color:#3D6666;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Description"></RadzenButton>
+                                    <RadzenButton Icon="open_in_new" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" Click=@(()=>_nav.NavigateTo("/IndexTeam/"+team.Id)) Style="color:#3D6666;background-color:#F8FAFB;border:1px solid #e6e6e6;" title="Ouvrir"></RadzenButton>
+             
+                        </div>
+                    </div>
+
+                    <div style="margin:0 15px 5px 15px;">
+                        <RadzenBadge BadgeStyle="BadgeStyle.Light" Text=@($"Numéro de téléphone : {team.PhoneNumber} ") class="me-1" Style="color :#2F4F4F;background-color:white;margin-bottom:4px;" />
+                        <br />
+                        <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="Membres du groupe" class="me-1" Style="background-color:cadetblue;color:white;margin-bottom:8px;" />
+                        <RadzenDataGrid Data="@team.Users" AllowVirtualization="false" Style="height:400px;width:auto;border-radius:4px;margin-bottom:10px"
+                                        AllowFiltering="false" LogicalFilterOperator="LogicalFilterOperator.Or" AllowSorting="false" TItem="User" GridLines="Radzen.DataGridGridLines.Vertical">
+                            <Columns>
+                                <RadzenDataGridColumn TItem="User" Property="FirstName" Title="Prénom" Width="60px" />
+                                <RadzenDataGridColumn TItem="User" Property="LastName" Title="Nom" Width="60px" />
+                                <RadzenDataGridColumn TItem="User" Property="Email" Title="Email" Width="120px" />
+                            </Columns>
+                        </RadzenDataGrid>
+                    </div>
+
+                </RadzenCard>
+            }
+        </div>
+    }
+    else
+    {
+        <RadzenStack AlignItems="AlignItems.Center" Class="rz-m-12" Gap="2rem">
+            <RadzenProgressBarCircular Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+        </RadzenStack>
+    }
+
+        </NotAuthorized>
+
+
+
+
+
+
+
+
+
+
+    </AuthorizeView>
+
+
+
+</div>
+
+
+
+@code {
+    IEnumerable<Team> Teams;
+    RadzenDataGrid<Team> grid;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await fetchdata();
+    }
+    public async Task fetchdata()
+    {
+        if (await _auth.GetRole() == "isAdmin")
+        {
+            await _service.GetTeamsAsync();
+            Teams = _service.Teams;
+        }
+
+        else
+        {
+            Teams = await _service.GetTeamsUserInAsync();
+        }
+
+    }
+    void RowRender(RowRenderEventArgs<Team> args)
+    {
+
+    }
+
+    void RowExpand(Team team)
+    {
+        if (team.Users == null)
+        {
+            // order.OrderDetails = dbContext.OrderDetails.Include("Product").Where(o => o.OrderID == order.OrderID).ToList();
+            team.Users = _service.Teams.FirstOrDefault(team).Users;
+        }
+    }
+
+    async Task ShowInlineDialog(int id = 0)
+    {
+        string dialogTitle = id == 0 ? "Nouveau Groupe" : "Modifier Groupe";
+        var result = await _DialogService.OpenAsync(dialogTitle, ds =>
+    @<RadzenStack Gap="1.5rem">
+        <AddTeam Id="id" />
+    </RadzenStack>);
+    }
+
+
+
+    async Task deleteTeam(int id)
+    {
+        var result = await _DialogService.Confirm("Êtes-vous sûr?", "Supprimer le groupe", new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
+        if (result == true)
+        {
+            await _service.DeleteTeamAsync(id);
+            await fetchdata();
+        }
+    }
+    // async Task ShowDescription(string message)
+    // {
+    //     await _DialogService.OpenAsync("", ds =>
+    //      {
+    //          RenderFragment content = b =>
+    //          {
+    //              b.OpenElement(0, "RadzenRow");
+
+    //              b.OpenElement(1, "RadzenColumn");
+    //              b.AddAttribute(2, "Size", "12");
+
+    //              b.AddContent(3, message);
+
+    //              b.CloseElement();
+    //              b.CloseElement();
+    //          };
+    //          return content;
+    //      }, new DialogOptions() { ShowTitle = false, Style = "min-height:auto;min-width:auto;width:auto", CloseDialogOnEsc = false });
+    // }
+
+    RadzenButton radzenButton;
+
+    void ShowTooltip(ElementReference elementReference,string text , TooltipOptions options = null) => TooltipService.Open(elementReference, text, options);
+    // protected override async Task OnAfterRenderAsync(bool firstRender)
+    // {
+    //     base.OnAfterRender(firstRender);
+
+    //     if (firstRender)
+    //     {
+    //         await grid.ExpandRow(Teams.FirstOrDefault());
+    //     }
+    // }
+
+
+
+    async Task ShowDescription(string description)
+    {
+        await _DialogService.OpenAsync("Description du Groupe", ds =>
+        @<RadzenStack Gap="1rem">
+            <p>
+            @description
+            </p>
+        </RadzenStack>
+    , new DialogOptions() { Width = "400px", Height = "300px", ShowClose = true });
+    }
+    async Task showbotlist(Team team)
+    {
+        await _DialogService.OpenAsync("Chatbot", ds =>@<ChatBotComponent IdTeam="@team.Id" IdWhatsapp="@team.IDwhatsapp" ></ChatBotComponent>
+        ,new DialogOptions
+        {
+            Width = "60%",
+        }
+        );
+    }
+}
